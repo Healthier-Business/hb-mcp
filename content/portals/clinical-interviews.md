@@ -34,7 +34,7 @@ Base URL: `https://hub.hbcompliance.co.uk/api/v2/clinical-interviews/`. Portal k
 
 `GET /profile`: `id` (the Hub client id), `name`, `contact_name`, `email`, `notify_email`, `client_active`.
 
-`GET /credits`: `booking_credits` (list of `interview_type_id`, `interview_type_name`, `credits`), `interview_type_group_credits` (credit pools: `pool`, `name`, `interview_type_ids`, `credits`), `all_interview_types_credits`, `booking_money_balance_pence`, `currency`. A client that uses a shared credits account sees that account's booking money and credit balances.
+`GET /credits`: `booking_credits` (list of `interview_type_id`, `interview_type_name`, `credits`), `interview_type_group_credits` (credit pools: `pool`, `name`, `interview_type_ids`, `credits`), `all_interview_types_credits`, `booking_money_balance_pence`, `currency`. A client that uses another client's credits sees that client's credit balances, and that client's booking money when booking money is shared too.
 
 `GET /credits/transactions`. Query: `wallet` (an interview type id, `all`, a pool key or `booking_balance`), `type` (`deposit` or `withdraw`), `created_from`, `created_to` (a date is a UK calendar day; a time with `Z` or an offset is an exact instant), `page`, `per_page`. Rows: `id`, `type`, `confirmed`, `wallet`, `is_money`, `amount` (credits; null for money), `amount_pence` and `currency` (money; null for credits), `booking_id`, `created_at`.
 
