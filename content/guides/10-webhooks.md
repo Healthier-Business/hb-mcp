@@ -66,7 +66,7 @@ Choose only the events you will act on. Each portal's page in [the portals folde
 
 **Online Training** (`online-training.`): `course.assigned`, `course.completed`, `training.completed`, `training.expiring`, `training.expired`, `certificate.issued`.
 
-**Occupational Health** (`occupational-health.`): `request.submitted`, `request.awaiting_candidate`, `request.questionnaire_completed`, `request.rejected`, `request.full_clearance`, `request.temporary_clearance`, `request.fail`, `document.available`, `renewal.due`.
+**Occupational Health** (`occupational-health.`): `request.submitted`, `request.awaiting_candidate`, `request.questionnaire_completed`, `request.rejected`, `request.full_clearance`, `request.temporary_clearance`, `request.fail`, `request.cancelled`, `document.available`, `renewal.due`.
 
 **Practical Training** (`practical-training.`): `booking.created`, `booking.confirmed`, `booking.rescheduled`, `booking.cancelled`, `booking.attendance_marked`, `booking.no_show`, `booking.certificate_available`, `booking_invite.sent`, `booking_invite.opened`, `booking_invite.used`, `balance.low`, `balance.depleted`, `credits.low`, `credits.depleted`, `training_event.seats_low`, `slot_hold.expired`.
 

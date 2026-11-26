@@ -88,7 +88,7 @@ Row fields (list, detail, candidate history):
 | `request_type`, `request_type_label` | `new_starter` or `renewal`; the label |
 | `clearance` | clearance type name |
 | `submitted_at`, `completed_at`, `decided_at` | times, or null |
-| `status`, `status_label` | one of `submitted`, `awaiting_candidate`, `rejected`, `full_clearance`, `temporary_clearance`, `fail` |
+| `status`, `status_label` | one of `submitted`, `awaiting_candidate`, `rejected`, `full_clearance`, `temporary_clearance`, `fail`, `cancelled` (cancelled in Hub while it waited for the candidate) |
 | `outcome_document` | `FTW Certificate`, `Fail Letter` or null |
 | `documents` | number of supporting documents |
 | `has_answers` | true when there is a completed questionnaire |
@@ -97,7 +97,7 @@ Staff statuses are never returned.
 
 `GET /requests` (`requests:read`). Query: `status` (one or many), `request_type` (`new_starter`, `renewal`), `clearance` (HB Portal clearance key, for example `epp`), `form` (shortcode), `candidate_ref`, `reference`, `search`, `submitted_from`, `submitted_to`, `completed_from`, `completed_to` (`YYYY-MM-DD`), `sort` (`candidate`, `submitted`, `completed`, `status`; prefix `-` for descending; default `-submitted`), `page`, `per_page`. `candidate_ref` that is not one of the client's candidates is `422 validation_failed` on `candidate_ref`. `reference` is an exact match (`OH-5`, case does not matter, or a questionnaire reference) and can be combined with the other filters.
 
-`GET /requests/stats` (`requests:read`): `total`, `submitted`, `awaiting_candidate`, `cleared` (full plus temporary), `rejected_or_fail`.
+`GET /requests/stats` (`requests:read`): `total`, `submitted`, `awaiting_candidate`, `cleared` (full plus temporary), `rejected_or_fail`. A cancelled request is counted in `total` only.
 
 `GET /requests/export` (`requests:read`): CSV of the filtered table (same filters as the list, except `page`, `per_page`, `sort` and `reference`).
 
@@ -309,6 +309,7 @@ Common `data` fields for request events: `request_id` (integer or null, section 
 | `request.full_clearance` | full or conditional clearance recorded | as rejected, plus `next_renewal` (date) for a questionnaire |
 | `request.temporary_clearance` | temporary clearance recorded | as rejected |
 | `request.fail` | not fit recorded | as rejected |
+| `request.cancelled` | cancelled in Hub while it waited for the candidate | `reference` (`OH-{id}`) |
 | `document.available` | a current FTW certificate or fail letter was recorded | `request_id` (null for a candidate's standing document), `submission_id`, `candidate_ref`, `document_id`, `source` (`submission` or `candidate`), `kind` (`ftw_certificate`, `fail_letter`) |
 | `renewal.due` | a renewal reminder email was sent | `candidate_ref`, `due_at` (date) |
 | `webhook.test` | the test button | `message` |

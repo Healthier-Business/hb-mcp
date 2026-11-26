@@ -17748,6 +17748,7 @@
                                 "course",
                                 "care",
                                 "cstf",
+                                "group",
                                 null
                             ]
                         },
@@ -23843,7 +23844,7 @@
             "get": {
                 "operationId": "occupational-health.requests.list",
                 "summary": "List requests",
-                "description": "Lists your account's Occupational Health requests: the same rows, filters and order as the Requests page in Hub. A row is a request that is waiting for the candidate to complete the online questionnaire, or a completed questionnaire with its outcome. Every request has one `id` that never changes (`OH-{id}` is its `reference`), also after the candidate or you complete the questionnaire; an older questionnaire that has no request has `id: null` and is addressed as `form-{submission_id}`. `status` is always one of six client statuses (`submitted`, `awaiting_candidate`, `rejected`, `full_clearance`, `temporary_clearance`, `fail`); staff-only statuses are never returned. Dates are ISO 8601 UTC with a `Z`.\n\nFilters: `status` (send it more than once, as `status[]=fail&status[]=rejected`, for several), `request_type` (`new_starter` or `renewal`), `clearance` (the HB Portal clearance key, for example `epp`), `form` (a questionnaire shortcode), `candidate_ref` (it must be one of your candidates, otherwise `422 validation_failed` on `candidate_ref`), `reference` (an exact match on `OH-5`, case ignored, or on a questionnaire's own reference; it can be combined with the other filters), `search`, `submitted_from` and `submitted_to`, `completed_from` and `completed_to` (`YYYY-MM-DD`). `sort` accepts `candidate`, `submitted`, `completed` and `status`; prefix with `-` for descending; the default is `-submitted`, newest first. The list is paged with `page` and `per_page` (1 to 100, default 25).\n\nThe key needs the scope `occupational-health:requests:read`. Read only: nothing is changed, sent or charged.",
+                "description": "Lists your account's Occupational Health requests: the same rows, filters and order as the Requests page in Hub. A row is a request that is waiting for the candidate to complete the online questionnaire, or a completed questionnaire with its outcome. Every request has one `id` that never changes (`OH-{id}` is its `reference`), also after the candidate or you complete the questionnaire; an older questionnaire that has no request has `id: null` and is addressed as `form-{submission_id}`. `status` is always one of seven client statuses (`submitted`, `awaiting_candidate`, `rejected`, `full_clearance`, `temporary_clearance`, `fail`, `cancelled`); staff-only statuses are never returned. `cancelled` is a request your account cancelled in Hub while it was still waiting for the candidate: its questionnaire was withdrawn from the candidate, it can no longer be answered, and it has no outcome. Dates are ISO 8601 UTC with a `Z`.\n\nFilters: `status` (send it more than once, as `status[]=fail&status[]=rejected`, for several), `request_type` (`new_starter` or `renewal`), `clearance` (the HB Portal clearance key, for example `epp`), `form` (a questionnaire shortcode), `candidate_ref` (it must be one of your candidates, otherwise `422 validation_failed` on `candidate_ref`), `reference` (an exact match on `OH-5`, case ignored, or on a questionnaire's own reference; it can be combined with the other filters), `search`, `submitted_from` and `submitted_to`, `completed_from` and `completed_to` (`YYYY-MM-DD`). `sort` accepts `candidate`, `submitted`, `completed` and `status`; prefix with `-` for descending; the default is `-submitted`, newest first. The list is paged with `page` and `per_page` (1 to 100, default 25).\n\nThe key needs the scope `occupational-health:requests:read`. Read only: nothing is changed, sent or charged.",
                 "tags": [
                     "Occupational Health"
                 ],
@@ -23955,7 +23956,7 @@
                         "name": "status",
                         "in": "query",
                         "required": false,
-                        "description": "Only requests with this client status: `submitted`, `awaiting_candidate`, `rejected`, `full_clearance`, `temporary_clearance` or `fail`. Send it more than once, or comma separated, for several.",
+                        "description": "Only requests with this client status: `submitted`, `awaiting_candidate`, `rejected`, `full_clearance`, `temporary_clearance`, `fail` or `cancelled`. Send it more than once, or comma separated, for several.",
                         "schema": {
                             "type": "array",
                             "items": {
@@ -23966,7 +23967,8 @@
                                     "rejected",
                                     "full_clearance",
                                     "temporary_clearance",
-                                    "fail"
+                                    "fail",
+                                    "cancelled"
                                 ]
                             }
                         },
@@ -24455,7 +24457,7 @@
                         "name": "status",
                         "in": "query",
                         "required": false,
-                        "description": "Only requests with this client status: `submitted`, `awaiting_candidate`, `rejected`, `full_clearance`, `temporary_clearance` or `fail`. Send it more than once, or comma separated, for several.",
+                        "description": "Only requests with this client status: `submitted`, `awaiting_candidate`, `rejected`, `full_clearance`, `temporary_clearance`, `fail` or `cancelled`. Send it more than once, or comma separated, for several.",
                         "schema": {
                             "type": "array",
                             "items": {
@@ -24466,7 +24468,8 @@
                                     "rejected",
                                     "full_clearance",
                                     "temporary_clearance",
-                                    "fail"
+                                    "fail",
+                                    "cancelled"
                                 ]
                             }
                         },
@@ -24628,7 +24631,7 @@
             "get": {
                 "operationId": "occupational-health.requests.stats",
                 "summary": "Get the request counts",
-                "description": "Returns the five counters above the Requests table in Hub: `total`, `submitted` (with Healthier Business), `awaiting_candidate`, `cleared` (full plus temporary clearance) and `rejected_or_fail`. Requests that are still waiting for the candidate and requests with a completed questionnaire are counted together, using the same six client statuses as the list, so the numbers match the table. There are no filters: the counts are always for the whole account.\n\nUse it for a dashboard tile or to decide whether to read the list at all. The key needs the scope `occupational-health:requests:read`. Read only: nothing is changed, sent or charged.",
+                "description": "Returns the five counters above the Requests table in Hub: `total`, `submitted` (with Healthier Business), `awaiting_candidate`, `cleared` (full plus temporary clearance) and `rejected_or_fail`. Requests that are still waiting for the candidate and requests with a completed questionnaire are counted together, using the same client statuses as the list, so the numbers match the table. There are no filters: the counts are always for the whole account. A cancelled request is counted in `total` only.\n\nUse it for a dashboard tile or to decide whether to read the list at all. The key needs the scope `occupational-health:requests:read`. Read only: nothing is changed, sent or charged.",
                 "tags": [
                     "Occupational Health"
                 ],
@@ -25451,7 +25454,7 @@
             "get": {
                 "operationId": "occupational-health.requests.questionnaire",
                 "summary": "Get the questionnaire of a request",
-                "description": "Returns the questionnaires of one request, the ones a candidate (or you, on their behalf) has to complete, with every question and how to answer it, and where each form stands. `{id}` is the request `id` from `POST /requests` or `GET /requests`; a request of another client, or an older questionnaire with no request (`form-{id}`), answers `404 not_found`. The forms are the ones the request's clearance type derives; they cannot be chosen.\n\n`request.accepts_answers` says whether answers can be sent now. When it is false, `request.blocked_by` has the reason as an error code: `request_not_online` (the request has a paper questionnaire, or Hub has no form for its clearance type) or `request_closed` (an outcome is already recorded). Each form has a `state`: `due` (not sent), `saved` (the candidate saved it and has to upload documents themselves: it cannot be sent through the API), `submitted`, `resubmit` (rejected, to be sent again) or `more_info` (the reviewer asked for more information), with `can_submit` telling you whether to call `POST /requests/{id}/questionnaire/{shortcode}/answers` for it. A form that was sent has its `submission_id`, `submission_reference`, `submitted_at` and `submitted_by` (`candidate`, or `client_api` when it was sent through this API). The state is the candidate's: a form the candidate sent within the last 90 days counts for every request that names it.\n\nThe answers are not returned here: they are health data, read with `GET /requests/{id}/answers`. The key needs the scope `occupational-health:requests:read`. Read only: nothing is changed, sent or charged.",
+                "description": "Returns the questionnaires of one request, the ones a candidate (or you, on their behalf) has to complete, with every question and how to answer it, and where each form stands. `{id}` is the request `id` from `POST /requests` or `GET /requests`; a request of another client, or an older questionnaire with no request (`form-{id}`), answers `404 not_found`. The forms are the ones the request's clearance type derives; they cannot be chosen.\n\n`request.accepts_answers` says whether answers can be sent now. When it is false, `request.blocked_by` has the reason as an error code: `request_not_online` (the request has a paper questionnaire, or Hub has no form for its clearance type) or `request_closed` (an outcome is already recorded, or the request was cancelled). Each form has a `state`: `due` (not sent), `saved` (the candidate saved it and has to upload documents themselves: it cannot be sent through the API), `submitted`, `resubmit` (rejected, to be sent again) or `more_info` (the reviewer asked for more information), with `can_submit` telling you whether to call `POST /requests/{id}/questionnaire/{shortcode}/answers` for it. A form that was sent has its `submission_id`, `submission_reference`, `submitted_at` and `submitted_by` (`candidate`, or `client_api` when it was sent through this API). The state is the candidate's: a form the candidate sent within the last 90 days counts for every request that names it.\n\nThe answers are not returned here: they are health data, read with `GET /requests/{id}/answers`. The key needs the scope `occupational-health:requests:read`. Read only: nothing is changed, sent or charged.",
                 "tags": [
                     "Occupational Health"
                 ],
@@ -25709,7 +25712,7 @@
             "post": {
                 "operationId": "occupational-health.requests.questionnaire.answers",
                 "summary": "Submit the answers to a questionnaire for a candidate",
-                "description": "Sends one questionnaire of a request for the candidate, on their behalf, exactly as if the candidate had filled it in and sent it. `{id}` is the request `id` and `{shortcode}` one of its forms (`GET /requests/{id}/questionnaire`; the forms follow from the request's clearance type and cannot be chosen). Send the answers as an object of question `key` to answer in `answers`, in the shapes `answer_format` describes, and the supporting documents in `documents` when the questionnaire needs them (`multipart/form-data`; otherwise JSON works). No defaults are filled in: send every question that is shown. A request with several forms has one call per form, in any order.\n\nThe answers are validated with the same checks as the candidate's own form: required questions, types, lengths, the options of a choice, date and phone formats, structured answers, and conditional questions (a question that is hidden by another answer is not required and its answer is dropped). Every problem comes back together as `422 validation_failed` with one message per question under `details` as `answers.{key}` (so `answers.is_epp`), and `documents` for a file problem. An answer to a key that is not a question of the form is `422` too, so a mistyped key is never silently lost. Nothing is saved when the call is refused.\n\nA questionnaire that needs documents (`documents_required`) must come with at least one file in this call: the API has no saved-draft step, so a form is either sent whole or not at all. The files are stored with the candidate's submission like the ones a candidate uploads (JPG, PNG or PDF, up to 20 files of 8 MB each, see `GET /requests/{id}/questionnaire`). An account that does not allow uploads cannot send documents (`422` on `documents`).\n\nOn success the state is what the candidate's own submission produces: the candidate's questionnaire is saved with its reference and the status `proc` (the request's client status becomes `submitted`, or stays `awaiting_candidate` while another form of the request has still to be sent), the candidate's last form is updated, credits are taken when credit deduction is switched on (a new starter's first submission; a short balance never blocks it; see `GET /credits`), the Fit to Work request is emailed to Healthier Business with its documents once the request's first form is in (the candidate is not emailed anything), and the webhook `occupational-health.request.questionnaire_completed` is queued with `submitted_by` `client_api` (ids and statuses only, never an answer). Hub records that you, not the candidate, sent it: the API key and the key owner are stored with the submission and appear in the activity trail, and `submitted_by` is `client_api` in this answer and in `GET /requests/{id}/questionnaire`. Hub also queues the legacy form callback of the account, if it has one, as for any submission. The response holds ids and statuses only; read the answers back with `GET /requests/{id}/answers`.\n\nConflicts, each with its own code: `409 request_not_online` (the request has a paper questionnaire or no Hub form), `409 request_closed` (an outcome is already recorded), `409 form_not_assigned` (the form is not assigned to the candidate), `409 form_already_submitted` (the candidate, or an earlier call, already sent this form within the last 90 days), `409 form_awaiting_documents` (the candidate saved it and has to upload their documents). A shortcode that is not one of the request's forms is `404 not_found`, and `503 service_unavailable` means the answers could not be saved and nothing was sent: send them again.\n\nSend an `Idempotency-Key` header (at most 255 characters): repeating the call with the same key and body within 24 hours returns the first answer with `Idempotent-Replayed: true` and sends nothing twice; the same key with a different body is `409 idempotency_conflict`. Only a successful answer is remembered. Without it, repeating a call that succeeded is `409 form_already_submitted`. The key needs the scope `occupational-health:requests:write`. Neither the answers nor the response are written to the API log.",
+                "description": "Sends one questionnaire of a request for the candidate, on their behalf, exactly as if the candidate had filled it in and sent it. `{id}` is the request `id` and `{shortcode}` one of its forms (`GET /requests/{id}/questionnaire`; the forms follow from the request's clearance type and cannot be chosen). Send the answers as an object of question `key` to answer in `answers`, in the shapes `answer_format` describes, and the supporting documents in `documents` when the questionnaire needs them (`multipart/form-data`; otherwise JSON works). No defaults are filled in: send every question that is shown. A request with several forms has one call per form, in any order.\n\nThe answers are validated with the same checks as the candidate's own form: required questions, types, lengths, the options of a choice, date and phone formats, structured answers, and conditional questions (a question that is hidden by another answer is not required and its answer is dropped). Every problem comes back together as `422 validation_failed` with one message per question under `details` as `answers.{key}` (so `answers.is_epp`), and `documents` for a file problem. An answer to a key that is not a question of the form is `422` too, so a mistyped key is never silently lost. Nothing is saved when the call is refused.\n\nA questionnaire that needs documents (`documents_required`) must come with at least one file in this call: the API has no saved-draft step, so a form is either sent whole or not at all. The files are stored with the candidate's submission like the ones a candidate uploads (JPG, PNG or PDF, up to 20 files of 8 MB each, see `GET /requests/{id}/questionnaire`). An account that does not allow uploads cannot send documents (`422` on `documents`).\n\nOn success the state is what the candidate's own submission produces: the candidate's questionnaire is saved with its reference and the status `proc` (the request's client status becomes `submitted`, or stays `awaiting_candidate` while another form of the request has still to be sent), the candidate's last form is updated, credits are taken when credit deduction is switched on (a new starter's first submission; a short balance never blocks it; see `GET /credits`), the Fit to Work request is emailed to Healthier Business with its documents once the request's first form is in (the candidate is not emailed anything), and the webhook `occupational-health.request.questionnaire_completed` is queued with `submitted_by` `client_api` (ids and statuses only, never an answer). Hub records that you, not the candidate, sent it: the API key and the key owner are stored with the submission and appear in the activity trail, and `submitted_by` is `client_api` in this answer and in `GET /requests/{id}/questionnaire`. Hub also queues the legacy form callback of the account, if it has one, as for any submission. The response holds ids and statuses only; read the answers back with `GET /requests/{id}/answers`.\n\nConflicts, each with its own code: `409 request_not_online` (the request has a paper questionnaire or no Hub form), `409 request_closed` (an outcome is already recorded, or the request was cancelled), `409 form_not_assigned` (the form is not assigned to the candidate), `409 form_already_submitted` (the candidate, or an earlier call, already sent this form within the last 90 days), `409 form_awaiting_documents` (the candidate saved it and has to upload their documents). A shortcode that is not one of the request's forms is `404 not_found`, and `503 service_unavailable` means the answers could not be saved and nothing was sent: send them again.\n\nSend an `Idempotency-Key` header (at most 255 characters): repeating the call with the same key and body within 24 hours returns the first answer with `Idempotent-Replayed: true` and sends nothing twice; the same key with a different body is `409 idempotency_conflict`. Only a successful answer is remembered. Without it, repeating a call that succeeded is `409 form_already_submitted`. The key needs the scope `occupational-health:requests:write`. Neither the answers nor the response are written to the API log.",
                 "tags": [
                     "Occupational Health"
                 ],
@@ -34624,7 +34627,7 @@
             "get": {
                 "operationId": "training-verification.verifications.show",
                 "summary": "Get a verification",
-                "description": "Returns one verification in full: your request, its `status` (`pending`, `processing`, `verified`, `not_found`, `rejected` or `failed`), the `result` once the status is final, the `charge` and the times. Status mapping: Hub's `Completed` (a TDTA certificate confirmed against practical training bookings), `Verified` (set by staff) and `Sent` (the automatic check matched the candidate and the result email was sent) are all `verified`; `Pending` is `pending`; `Processing` is `processing` (a manual request stays in it until staff decide); `Not Found`, `Rejected` and `Failed` are `not_found`, `rejected` and `failed`. `result.matched` is true only for `verified`; `result.provider` names the agency named on the certificate whose training was found and `result.records` lists the courses of the certificate that were found (title, `completed_on`, `expires_on` as UK dates, and `type` `e-learning` or `practical`), read when you ask, so a later renewal appears; courses of the candidate that the certificate does not name are never listed. For `not_found`, `rejected` and `failed`, `result.reason` holds a stable `code` (`file_unreadable`, `tdta_not_found`, `tdta_not_passed`, `system_error`, `staff_rejected`, `cancelled_by_client` or `other`) and a fixed sentence, never staff or engine comments. An automatic request whose certificate does not match a training record (agency or candidate not found or ambiguous, no matching courses) always has the one code `other` with the same sentence, so the answer does not tell which agencies exist or who is their candidate; an automatic request is matched on the names printed on the certificate only, and a certificate without a readable agency and candidate name is `file_unreadable` and goes to staff review. `{verification}` is the verification id; another client's verification, or one that does not exist, is `404 not_found`.\n\nPoll it only for one verification you are waiting on; for the whole account use `GET /verifications` or, better, the webhook events. The key needs the scope `training-verification:read`. Read only: nothing is changed, sent or charged.",
+                "description": "Returns one verification in full: your request, its `status` (`pending`, `processing`, `verified`, `not_found`, `rejected` or `failed`), the `result` once the status is final, the `charge` and the times. Status mapping: Hub's `Completed` (a TDTA certificate confirmed against practical training bookings), `Verified` (set by staff) and `Sent` (the automatic check matched the candidate and the result email was sent) are all `verified`; `Pending` is `pending`; `Processing` is `processing` (a manual request stays in it until staff decide); `Not Found`, `Rejected` and `Failed` are `not_found`, `rejected` and `failed`. `result.matched` is true only for `verified`; `result.provider` names the agency named on the certificate whose training was found and `result.records` lists all the courses the candidate has completed (title, `completed_on`, `expires_on` as UK dates, and `type` `e-learning` or `practical`), read when you ask, so a later renewal appears. For `not_found`, `rejected` and `failed`, `result.reason` holds a stable `code` (`file_unreadable`, `tdta_not_found`, `tdta_not_passed`, `system_error`, `staff_rejected`, `cancelled_by_client` or `other`) and a fixed sentence, never staff or engine comments. An automatic request whose certificate does not match a training record (agency or candidate not found or ambiguous, no matching courses) always has the one code `other` with the same sentence, so the answer does not tell which agencies exist or who is their candidate; an automatic request is matched on the names printed on the certificate only, and a certificate without a readable agency and candidate name is `file_unreadable` and goes to staff review. `{verification}` is the verification id; another client's verification, or one that does not exist, is `404 not_found`.\n\nPoll it only for one verification you are waiting on; for the whole account use `GET /verifications` or, better, the webhook events. The key needs the scope `training-verification:read`. Read only: nothing is changed, sent or charged.",
                 "tags": [
                     "Training Verification"
                 ],
@@ -36779,6 +36782,99 @@
                         "lang": "python",
                         "label": "Python (requests)",
                         "source": "\"\"\"Verify and receive occupational-health.request.awaiting_candidate. Python 3.9 or newer, standard library only: python webhook.py\n\nSet HUB_WEBHOOK_SECRET (the signing secret shown once when the endpoint was created or rotated).\n\"\"\"\nimport hashlib\nimport hmac\nimport json\nimport os\nimport time\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\n\nSECRET = os.environ.get(\"HUB_WEBHOOK_SECRET\", \"replace_with_your_endpoint_signing_secret\")\nREPLAY_WINDOW_SECONDS = 300\n\n\ndef verify_hub_webhook(raw_body, headers, secret=SECRET, now=None):\n    \"\"\"The signature is sha256= and the hex HMAC-SHA256 of \"{X-Hub-Timestamp}.{raw body}\" keyed with the secret.\n\n    Sign the exact bytes received (never a re-serialised dict). Returns None when genuine, else the reason.\n    \"\"\"\n    now = int(time.time()) if now is None else now\n    headers = {name.lower(): value for name, value in headers.items()}\n    timestamp = headers.get(\"x-hub-timestamp\", \"\")\n    signature = headers.get(\"x-hub-signature\", \"\")\n\n    if not (timestamp.isascii() and timestamp.isdigit()):\n        return \"missing or invalid X-Hub-Timestamp\"\n\n    if abs(now - int(timestamp)) > REPLAY_WINDOW_SECONDS:\n        return \"outside the replay window\"\n\n    expected = \"sha256=\" + hmac.new(secret.encode(), timestamp.encode() + b\".\" + raw_body, hashlib.sha256).hexdigest()\n\n    return None if hmac.compare_digest(expected, signature) else \"signature mismatch\"\n\n\n# Your endpoint: reads the raw body, verifies it, then acknowledges with any 2xx status.\nseen_event_ids = set()  # use a database in production: a redelivery keeps its X-Hub-Event-Id\n\n\nclass Handler(BaseHTTPRequestHandler):\n    def do_POST(self):\n        raw_body = self.rfile.read(int(self.headers.get(\"Content-Length\", 0)))\n        problem = verify_hub_webhook(raw_body, dict(self.headers.items()))\n\n        if problem is None and self.headers.get(\"X-Hub-Event\") != \"occupational-health.request.awaiting_candidate\":\n            problem = \"unexpected event\"\n\n        if problem is not None:\n            self.send_response(401 if problem != \"unexpected event\" else 400)\n            self.end_headers()\n            self.wfile.write(problem.encode())\n            return\n\n        event_id = self.headers.get(\"X-Hub-Event-Id\")\n\n        if event_id not in seen_event_ids:\n            seen_event_ids.add(event_id)\n            envelope = json.loads(raw_body)  # event_id, event_type, occurred_at, data\n            print(envelope[\"event_type\"], envelope[\"data\"])\n\n        self.send_response(200)\n        self.end_headers()\n        self.wfile.write(b\"ok\")\n\n\nHTTPServer((\"\", 3000), Handler).serve_forever()\n"
+                    }
+                ]
+            }
+        },
+        "occupational-health.request.cancelled": {
+            "post": {
+                "operationId": "webhook.occupational-health.request.cancelled",
+                "summary": "A request was cancelled before the candidate completed it",
+                "description": "Hub sends this request to every active endpoint of the client that picked `occupational-health.request.cancelled`: A request was cancelled before the candidate completed it. The body is the standard envelope with the details of this event in `data`; `data` holds ids, statuses, dates and a `candidate_ref`, never a name, an email address or health data. Answer with any 2xx status within the endpoint's timeout to acknowledge it. Any other answer, or no answer, is retried: up to 5 attempts in all, pausing 60, 300, 900, 3600 seconds (in that order) before each retry. An endpoint that fails 25 times in a row is switched off, and one whose server answers `410 Gone` is switched off at once, with no retry. Verify the `X-Hub-Signature` header before trusting the body.",
+                "tags": [
+                    "Occupational Health"
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/WebhookSignature"
+                    },
+                    {
+                        "$ref": "#/components/parameters/WebhookTimestamp"
+                    },
+                    {
+                        "$ref": "#/components/parameters/WebhookEvent"
+                    },
+                    {
+                        "$ref": "#/components/parameters/WebhookEventId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/WebhookDeliveryId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/WebhookEnvelope"
+                                    },
+                                    {
+                                        "type": "object",
+                                        "properties": {
+                                            "event_type": {
+                                                "type": "string",
+                                                "const": "occupational-health.request.cancelled",
+                                                "description": "Always `occupational-health.request.cancelled` for this event."
+                                            },
+                                            "data": {
+                                                "$ref": "#/components/schemas/WebhookOccupationalHealthRequestCancelledData"
+                                            }
+                                        }
+                                    }
+                                ]
+                            },
+                            "example": {
+                                "event_id": "9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f",
+                                "event_type": "occupational-health.request.cancelled",
+                                "occurred_at": "2026-10-28T19:53:24Z",
+                                "data": {
+                                    "request_id": 5,
+                                    "submission_id": null,
+                                    "candidate_ref": "9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f",
+                                    "status": "cancelled",
+                                    "reference": "OH-5"
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Your endpoint acknowledges the delivery. Any 2xx status counts; the body is ignored (the first part is kept in the delivery log)."
+                    }
+                },
+                "x-codeSamples": [
+                    {
+                        "lang": "shell",
+                        "label": "cURL",
+                        "source": "#!/usr/bin/env sh\n# Verify a delivery of occupational-health.request.cancelled from the files you saved: body.json (the raw body, byte for byte) and the headers.\n# Needs openssl. Usage: HUB_WEBHOOK_SECRET=... ./verify.sh body.json \"$X_HUB_TIMESTAMP\" \"$X_HUB_SIGNATURE\"\nset -eu\n\nSECRET=\"${HUB_WEBHOOK_SECRET:-replace_with_your_endpoint_signing_secret}\"\nBODY_FILE=\"$1\"\nTIMESTAMP=\"$2\"\nSIGNATURE=\"$3\"\nWINDOW=300\n\n# 1. Reject a stale or replayed delivery: the timestamp (seconds since the epoch) must be within 300 seconds of now.\ncase \"$TIMESTAMP\" in ''|*[!0-9]*) echo \"invalid X-Hub-Timestamp\" >&2; exit 1;; esac\nNOW=$(date +%s)\nDIFF=$((NOW - TIMESTAMP))\n[ \"$DIFF\" -lt 0 ] && DIFF=$((0 - DIFF))\nif [ \"$DIFF\" -gt \"$WINDOW\" ]; then echo \"outside the replay window\" >&2; exit 1; fi\n\n# 2. The signature is sha256= and the hex HMAC-SHA256 of \"{timestamp}.{raw body}\" keyed with the endpoint secret.\nEXPECTED=\"sha256=$({ printf '%s.' \"$TIMESTAMP\"; cat \"$BODY_FILE\"; } | openssl dgst -sha256 -hmac \"$SECRET\" | sed 's/^.* //')\"\n\nif [ \"$EXPECTED\" != \"$SIGNATURE\" ]; then echo \"signature mismatch\" >&2; exit 1; fi\n\n# 3. Check X-Hub-Event is occupational-health.request.cancelled, ignore an X-Hub-Event-Id you have already handled, then answer 200 quickly.\necho \"verified occupational-health.request.cancelled\"\n"
+                    },
+                    {
+                        "lang": "javascript",
+                        "label": "JavaScript (Node.js 18+)",
+                        "source": "// Verify and receive occupational-health.request.cancelled. Node.js 18 or newer, no packages: node webhook.mjs\n// Set HUB_WEBHOOK_SECRET (the signing secret shown once when the endpoint was created or rotated).\nimport { createHmac, timingSafeEqual } from 'node:crypto';\nimport { createServer } from 'node:http';\n\nconst SECRET = process.env.HUB_WEBHOOK_SECRET ?? 'replace_with_your_endpoint_signing_secret';\nconst REPLAY_WINDOW_SECONDS = 300;\n\n/**\n * The signature is `sha256=` and the hex HMAC-SHA256 of `{X-Hub-Timestamp}.{raw body}` keyed with the secret.\n * Sign the exact bytes received (a Buffer), never a re-serialised object.\n */\nexport function verifyHubWebhook(rawBody, headers, secret = SECRET, now = Math.floor(Date.now() / 1000)) {\n  const timestamp = headers['x-hub-timestamp'] ?? '';\n  const signature = headers['x-hub-signature'] ?? '';\n\n  if (!/^[0-9]+$/.test(timestamp)) return { ok: false, reason: 'missing or invalid X-Hub-Timestamp' };\n  if (Math.abs(now - Number(timestamp)) > REPLAY_WINDOW_SECONDS) return { ok: false, reason: 'outside the replay window' };\n\n  const expected = 'sha256=' + createHmac('sha256', secret).update(`${timestamp}.`).update(rawBody).digest('hex');\n  const given = Buffer.from(signature);\n  const wanted = Buffer.from(expected);\n\n  if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) return { ok: false, reason: 'signature mismatch' };\n\n  return { ok: true };\n}\n\n// Your endpoint: reads the raw body, verifies it, then acknowledges with any 2xx status.\nconst seenEventIds = new Set(); // use a database in production: a redelivery keeps its X-Hub-Event-Id\n\ncreateServer((req, res) => {\n  const chunks = [];\n  req.on('data', (chunk) => chunks.push(chunk));\n  req.on('end', () => {\n    const rawBody = Buffer.concat(chunks);\n    const result = verifyHubWebhook(rawBody, req.headers);\n\n    if (!result.ok) {\n      res.writeHead(401).end(result.reason);\n      return;\n    }\n\n    if (req.headers['x-hub-event'] !== 'occupational-health.request.cancelled') {\n      res.writeHead(400).end('unexpected event');\n      return;\n    }\n\n    const eventId = req.headers['x-hub-event-id'];\n\n    if (!seenEventIds.has(eventId)) {\n      seenEventIds.add(eventId);\n      const envelope = JSON.parse(rawBody.toString('utf8')); // { event_id, event_type, occurred_at, data }\n      console.log(envelope.event_type, envelope.data);\n    }\n\n    res.writeHead(200).end('ok');\n  });\n}).listen(3000);\n"
+                    },
+                    {
+                        "lang": "php",
+                        "label": "PHP (curl)",
+                        "source": "<?php\n\n// Verify and receive occupational-health.request.cancelled. Plain PHP 8.1 or newer, no packages: serve this file as your endpoint.\n// Set HUB_WEBHOOK_SECRET (the signing secret shown once when the endpoint was created or rotated).\n\nconst REPLAY_WINDOW_SECONDS = 300;\n\n/**\n * The signature is `sha256=` and the hex HMAC-SHA256 of \"{X-Hub-Timestamp}.{raw body}\" keyed with the secret.\n * Sign the exact bytes received, never a re-encoded array. Returns null when the delivery is genuine, else the reason.\n *\n * @param  array<string, string>  $headers\n */\nfunction verifyHubWebhook(string $rawBody, array $headers, string $secret, ?int $now = null): ?string\n{\n    $now ??= time();\n    $headers = array_change_key_case($headers, CASE_LOWER);\n    $timestamp = $headers['x-hub-timestamp'] ?? '';\n    $signature = $headers['x-hub-signature'] ?? '';\n\n    if (! ctype_digit($timestamp)) {\n        return 'missing or invalid X-Hub-Timestamp';\n    }\n\n    if (abs($now - (int) $timestamp) > REPLAY_WINDOW_SECONDS) {\n        return 'outside the replay window';\n    }\n\n    $expected = 'sha256='.hash_hmac('sha256', $timestamp.'.'.$rawBody, $secret);\n\n    return hash_equals($expected, $signature) ? null : 'signature mismatch';\n}\n\n// Your endpoint: reads the raw body, verifies it, then acknowledges with any 2xx status.\n$headers = [];\n\nforeach ($_SERVER as $name => $value) {\n    if (str_starts_with($name, 'HTTP_X_HUB_')) {\n        $headers[strtolower(str_replace('_', '-', substr($name, 5)))] = $value;\n    }\n}\n\n$rawBody = file_get_contents('php://input');\n$problem = verifyHubWebhook($rawBody, $headers, getenv('HUB_WEBHOOK_SECRET') ?: 'replace_with_your_endpoint_signing_secret');\n\nif ($problem !== null) {\n    http_response_code(401);\n    exit($problem);\n}\n\nif (($headers['x-hub-event'] ?? '') !== 'occupational-health.request.cancelled') {\n    http_response_code(400);\n    exit('unexpected event');\n}\n\n// A redelivery keeps its X-Hub-Event-Id: store the ids you have handled and skip a repeat.\n$envelope = json_decode($rawBody, true, 512, JSON_THROW_ON_ERROR); // event_id, event_type, occurred_at, data\nerror_log($envelope['event_type'].' '.$envelope['event_id']);\n\nhttp_response_code(200);\necho 'ok';\n"
+                    },
+                    {
+                        "lang": "python",
+                        "label": "Python (requests)",
+                        "source": "\"\"\"Verify and receive occupational-health.request.cancelled. Python 3.9 or newer, standard library only: python webhook.py\n\nSet HUB_WEBHOOK_SECRET (the signing secret shown once when the endpoint was created or rotated).\n\"\"\"\nimport hashlib\nimport hmac\nimport json\nimport os\nimport time\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\n\nSECRET = os.environ.get(\"HUB_WEBHOOK_SECRET\", \"replace_with_your_endpoint_signing_secret\")\nREPLAY_WINDOW_SECONDS = 300\n\n\ndef verify_hub_webhook(raw_body, headers, secret=SECRET, now=None):\n    \"\"\"The signature is sha256= and the hex HMAC-SHA256 of \"{X-Hub-Timestamp}.{raw body}\" keyed with the secret.\n\n    Sign the exact bytes received (never a re-serialised dict). Returns None when genuine, else the reason.\n    \"\"\"\n    now = int(time.time()) if now is None else now\n    headers = {name.lower(): value for name, value in headers.items()}\n    timestamp = headers.get(\"x-hub-timestamp\", \"\")\n    signature = headers.get(\"x-hub-signature\", \"\")\n\n    if not (timestamp.isascii() and timestamp.isdigit()):\n        return \"missing or invalid X-Hub-Timestamp\"\n\n    if abs(now - int(timestamp)) > REPLAY_WINDOW_SECONDS:\n        return \"outside the replay window\"\n\n    expected = \"sha256=\" + hmac.new(secret.encode(), timestamp.encode() + b\".\" + raw_body, hashlib.sha256).hexdigest()\n\n    return None if hmac.compare_digest(expected, signature) else \"signature mismatch\"\n\n\n# Your endpoint: reads the raw body, verifies it, then acknowledges with any 2xx status.\nseen_event_ids = set()  # use a database in production: a redelivery keeps its X-Hub-Event-Id\n\n\nclass Handler(BaseHTTPRequestHandler):\n    def do_POST(self):\n        raw_body = self.rfile.read(int(self.headers.get(\"Content-Length\", 0)))\n        problem = verify_hub_webhook(raw_body, dict(self.headers.items()))\n\n        if problem is None and self.headers.get(\"X-Hub-Event\") != \"occupational-health.request.cancelled\":\n            problem = \"unexpected event\"\n\n        if problem is not None:\n            self.send_response(401 if problem != \"unexpected event\" else 400)\n            self.end_headers()\n            self.wfile.write(problem.encode())\n            return\n\n        event_id = self.headers.get(\"X-Hub-Event-Id\")\n\n        if event_id not in seen_event_ids:\n            seen_event_ids.add(event_id)\n            envelope = json.loads(raw_body)  # event_id, event_type, occurred_at, data\n            print(envelope[\"event_type\"], envelope[\"data\"])\n\n        self.send_response(200)\n        self.end_headers()\n        self.wfile.write(b\"ok\")\n\n\nHTTPServer((\"\", 3000), Handler).serve_forever()\n"
                     }
                 ]
             }
@@ -46178,7 +46274,8 @@
                             "rejected",
                             "full_clearance",
                             "temporary_clearance",
-                            "fail"
+                            "fail",
+                            "cancelled"
                         ],
                         "examples": [
                             "submitted"
@@ -47462,14 +47559,15 @@
                     },
                     "status": {
                         "type": "string",
-                        "description": "The client status. Staff-only statuses are never returned.",
+                        "description": "The client status. Staff-only statuses are never returned. A conditional clearance (cleared with conditions) is reported as `full_clearance`. There is no field for the conditions: read them on the certificate, and in `review_note` of `GET /requests/{id}` when the reviewer wrote one.",
                         "enum": [
                             "submitted",
                             "awaiting_candidate",
                             "rejected",
                             "full_clearance",
                             "temporary_clearance",
-                            "fail"
+                            "fail",
+                            "cancelled"
                         ],
                         "examples": [
                             "full_clearance"
@@ -47825,14 +47923,15 @@
                     },
                     "status": {
                         "type": "string",
-                        "description": "The client status. Staff-only statuses are never returned.",
+                        "description": "The client status. Staff-only statuses are never returned. A conditional clearance (cleared with conditions) is reported as `full_clearance`. There is no field for the conditions: read them on the certificate, and in `review_note` of `GET /requests/{id}` when the reviewer wrote one.",
                         "enum": [
                             "submitted",
                             "awaiting_candidate",
                             "rejected",
                             "full_clearance",
                             "temporary_clearance",
-                            "fail"
+                            "fail",
+                            "cancelled"
                         ],
                         "examples": [
                             "full_clearance"
@@ -47894,7 +47993,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "The date the clearance expires and is due for renewal (`YYYY-MM-DD`); set once a clearance was issued.",
+                        "description": "The date the clearance expires and is due for renewal (`YYYY-MM-DD`); set once a clearance was issued. It is calculated as 12 months after the day the questionnaire was completed and is not read from the certificate, so for a temporary clearance use the date on the certificate.",
                         "examples": [
                             "2027-10-28"
                         ]
@@ -56521,7 +56620,7 @@
                             "object",
                             "null"
                         ],
-                        "description": "The outcome, once the status is final (`verified`, `not_found`, `rejected` or `failed`); null while it is `pending` or `processing`. `matched` is true only for `verified`. `provider` names the agency named on the certificate whose training was found. `records` lists the courses found that the certificate names (an automatic result never lists the candidate's other courses; only on `GET /verifications/{verification}`; null in lists). `reason` is a public code for `not_found`, `rejected` and `failed`; an automatic request that cannot be matched to a training record always has the one code `other`.",
+                        "description": "The outcome, once the status is final (`verified`, `not_found`, `rejected` or `failed`); null while it is `pending` or `processing`. `matched` is true only for `verified`. `provider` names the agency named on the certificate whose training was found. `records` lists all the courses the candidate has completed (only on `GET /verifications/{verification}`; null in lists). `reason` is a public code for `not_found`, `rejected` and `failed`; an automatic request that cannot be matched to a training record always has the one code `other`.",
                         "properties": {
                             "matched": {
                                 "type": "boolean",
@@ -59862,7 +59961,8 @@
                             "rejected",
                             "full_clearance",
                             "temporary_clearance",
-                            "fail"
+                            "fail",
+                            "cancelled"
                         ],
                         "type": "string",
                         "description": "The client status of the request after the event.",
@@ -59909,6 +60009,59 @@
                     "form": "clinical_occupational_health"
                 }
             },
+            "WebhookOccupationalHealthRequestCancelledData": {
+                "type": "object",
+                "description": "Your account cancelled the request in Hub while it was still waiting for the candidate. The questionnaire is withdrawn from the candidate, answers saved but not sent are removed, nothing is sent for screening and no credits are taken. It is sent once, and the request's client status becomes `cancelled`. Only a request that was waiting can be cancelled, so no outcome or document follows it.",
+                "properties": {
+                    "request_id": {
+                        "type": "integer",
+                        "description": "The id of the cancelled request (see `GET /requests/{id}`).",
+                        "example": 5
+                    },
+                    "submission_id": {
+                        "type": "null",
+                        "description": "Always null: a cancelled request has no completed questionnaire.",
+                        "example": null
+                    },
+                    "candidate_ref": {
+                        "format": "uuid",
+                        "type": "string",
+                        "description": "The candidate's `candidate_ref` (Hub uuid), the same value the APIs use.",
+                        "example": "9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f"
+                    },
+                    "status": {
+                        "enum": [
+                            "submitted",
+                            "awaiting_candidate",
+                            "rejected",
+                            "full_clearance",
+                            "temporary_clearance",
+                            "fail",
+                            "cancelled"
+                        ],
+                        "type": "string",
+                        "description": "The client status of the request after the event.",
+                        "example": "cancelled"
+                    },
+                    "reference": {
+                        "type": "string",
+                        "description": "The request reference, `OH-{id}`.",
+                        "example": "OH-5"
+                    }
+                },
+                "required": [
+                    "candidate_ref",
+                    "status",
+                    "reference"
+                ],
+                "example": {
+                    "request_id": 5,
+                    "submission_id": null,
+                    "candidate_ref": "9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f",
+                    "status": "cancelled",
+                    "reference": "OH-5"
+                }
+            },
             "WebhookOccupationalHealthRequestFailData": {
                 "type": "object",
                 "description": "The assessment ended in a fail: the candidate was found not fit. It is sent once, when the outcome is recorded (or when a fail letter closes a request that was waiting), and the request's client status becomes `fail`. When a fail letter is issued it follows as `document.available` with `kind` `fail_letter`, and the request appears in `GET /alerts` as a critical alert until it is dismissed.\n\nThis is the most sensitive event of the portal, so the body is kept to ids and the status. `has_review_note` says whether the reviewer left a note; the note and the letter are health data and are read only with `GET /requests/{id}` and the document endpoints, by a key with the right scopes. Treat the event as a prompt to look the request up, not as the record itself.",
@@ -59942,7 +60095,8 @@
                             "rejected",
                             "full_clearance",
                             "temporary_clearance",
-                            "fail"
+                            "fail",
+                            "cancelled"
                         ],
                         "type": "string",
                         "description": "The client status of the request after the event.",
@@ -60024,10 +60178,11 @@
                             "rejected",
                             "full_clearance",
                             "temporary_clearance",
-                            "fail"
+                            "fail",
+                            "cancelled"
                         ],
                         "type": "string",
-                        "description": "The client status of the request after the event.",
+                        "description": "The client status of the request after the event. A conditional clearance (cleared with conditions) is sent as `full_clearance` too. There is no field for the conditions: read them on the certificate, and in `review_note` of `GET /requests/{id}` when the reviewer wrote one.",
                         "example": "full_clearance"
                     },
                     "reference": {
@@ -60059,7 +60214,7 @@
                     "next_renewal": {
                         "format": "date",
                         "type": "string",
-                        "description": "The date the clearance expires and is due for renewal, `YYYY-MM-DD`. Present for a questionnaire.",
+                        "description": "The date the clearance expires and is due for renewal, `YYYY-MM-DD`: 12 months after the day the questionnaire was completed, not a date read from the certificate. Present for a questionnaire.",
                         "example": "2027-10-28"
                     }
                 },
@@ -60113,7 +60268,8 @@
                             "rejected",
                             "full_clearance",
                             "temporary_clearance",
-                            "fail"
+                            "fail",
+                            "cancelled"
                         ],
                         "type": "string",
                         "description": "The client status of the request after the event.",
@@ -60198,7 +60354,8 @@
                             "rejected",
                             "full_clearance",
                             "temporary_clearance",
-                            "fail"
+                            "fail",
+                            "cancelled"
                         ],
                         "type": "string",
                         "description": "The client status of the request after the event.",
@@ -60280,7 +60437,8 @@
                             "rejected",
                             "full_clearance",
                             "temporary_clearance",
-                            "fail"
+                            "fail",
+                            "cancelled"
                         ],
                         "type": "string",
                         "description": "The client status of the request after the event.",
@@ -60349,7 +60507,8 @@
                             "rejected",
                             "full_clearance",
                             "temporary_clearance",
-                            "fail"
+                            "fail",
+                            "cancelled"
                         ],
                         "type": "string",
                         "description": "The client status of the request after the event.",

@@ -27,7 +27,7 @@ describe('generated catalogue vs the bundled spec', () => {
     expect(cat.operations.map((o) => o.id).sort()).toEqual([...specOps].sort());
     expect(cat.operations).toHaveLength(213);
     expect(cat.events).toHaveLength(Object.keys(spec.webhooks).length);
-    expect(cat.events).toHaveLength(73);
+    expect(cat.events).toHaveLength(74);
   });
 
   it('maps every tag to a toolset the config knows, and every toolset has operations', () => {
