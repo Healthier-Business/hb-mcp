@@ -5,9 +5,13 @@ description: A step by step migration from the per-service legacy APIs to the si
 
 The Healthier Business APIs used to be separate for each service: *Virtual BLS APIs*, *Practical Training APIs*, *Clinical Interview APIs*, *Registration Assurance Monitoring APIs*, the *HB Portal APIs V1* and others. They are marked **Deprecated** in the reference and are retiring soon (the date is to be announced). The replacement is **one** API, the **Hub API v2** (*HB Compliance Hub APIs V2* in the reference), with one sign-in, one set of scopes and one webhook endpoint for all services.
 
-> **Note: Sandbox now, live when the Compliance Hub is released.**
+> **Note: The old Occupational Health submission calls are already closed.**
 >
-> v2 is available **in the sandbox today**, so you can build and test the whole migration now. The live v2 API answers once the Compliance Hub is released; until then keep using your legacy integration in production. Switching to live is then a change of base address and key, described at the end of this page.
+> Since 27 November 2026 these calls of the HB Portal APIs V1 answer `410 Gone` with the error `api_retired`: `/api/submission/{uuid}`, `/api/submissions`, `/api/submit-form/{ref}` and `/api/submission-result/{ref}`, with everything under them. In v2, create the request with `POST /api/v2/occupational-health/requests`, which takes the clearance type, then send the answers and documents to `POST /api/v2/occupational-health/requests/{id}/questionnaire/{shortcode}/answers`. Live Occupational Health keys need approval first.
+
+> **Note: v2 is live: test in a sandbox, then switch.**
+>
+> The live Hub API v2 is **available now**. Build and test your whole migration in a sandbox first, then switch to live: a change of base address and key, described at the end of this page.
 
 ## What changes
 
