@@ -2084,7 +2084,7 @@
             "get": {
                 "operationId": "hub.candidates.list",
                 "summary": "List candidates",
-                "description": "Lists the client's candidates in Hub, the people every other portal API refers to. `candidate_ref` is the uuid that identifies a person in all of them: take it from here, or from the answer of `POST /hub/candidates`, and use it in paths, bodies and filters of the portal APIs. Each row shows identity, roles, the overall compliance status and the next expiry date; the services a candidate has with each portal are on `GET /hub/candidates/{candidate_ref}`. Inactive candidates are listed too (`is_active` false); filter them out with `is_active=true`.\n\nFilters: `search` (every word must match the name, email, a role or your own `candidate_reference`; at most 100 characters), `status` or `compliance_status` (the same filter under two names: `compliant`, `expiring_soon`, `expired`, `pending` or `na`), `role` (an exact role name the candidate holds), `is_active` (`true` or `false`), `added_from` / `added_to` (when the candidate was added) and `updated_from` / `updated_to` (when they were last changed) and `last_login_from` / `last_login_to` (when they last signed in; a candidate who never has is never listed by these). Each range works on whole UTC days: `_from` is the start of the UTC day of the value, `_to` its end, so a time of day in the value is ignored; a `_to` before the `_from` is `422` on `_to`. `sort` accepts `name` (the default, ascending), `email`, `added_at` and `updated_at`; prefix with `-` for descending. The list is paged with `page` and `per_page` (1 to 100, default 25); a page past the last is empty and `meta.total` stays correct.\n\nUse it to find a candidate before creating one (an email address can exist once per client) and to keep your own records in step: poll with `updated_from` set to the last time you looked. The key needs the scope `hub:candidates:read`. Read only: nothing is changed, sent or charged. Errors: `422 validation_failed` for a bad filter, date, `sort` or paging value; the standard `401`, `403` and `429` of every call.",
+                "description": "Lists the client's candidates in Hub, the people every other portal API refers to. `candidate_ref` is the uuid that identifies a person in all of them: take it from here, or from the answer of `POST /hub/candidates`, and use it in paths, bodies and filters of the portal APIs. Each row shows identity, roles, the overall compliance status and the next expiry date; the services a candidate has with each portal are on `GET /hub/candidates/{candidate_ref}`. `custom_fields` holds the client's own candidate fields (`GET /hub/custom-fields` describes them). Inactive candidates are listed too (`is_active` false); filter them out with `is_active=true`.\n\nFilters: `search` (every word must match the name, email, a role or your own `candidate_reference`; at most 100 characters), `status` or `compliance_status` (the same filter under two names: `compliant`, `expiring_soon`, `expired`, `pending` or `na`), `role` (an exact role name the candidate holds), `is_active` (`true` or `false`), `added_from` / `added_to` (when the candidate was added) and `updated_from` / `updated_to` (when they were last changed) and `last_login_from` / `last_login_to` (when they last signed in; a candidate who never has is never listed by these). Each range works on whole UTC days: `_from` is the start of the UTC day of the value, `_to` its end, so a time of day in the value is ignored; a `_to` before the `_from` is `422` on `_to`. `sort` accepts `name` (the default, ascending), `email`, `added_at` and `updated_at`; prefix with `-` for descending. The list is paged with `page` and `per_page` (1 to 100, default 25); a page past the last is empty and `meta.total` stays correct.\n\nUse it to find a candidate before creating one (an email address can exist once per client) and to keep your own records in step: poll with `updated_from` set to the last time you looked. The key needs the scope `hub:candidates:read`. Read only: nothing is changed, sent or charged. Errors: `422 validation_failed` for a bad filter, date, `sort` or paging value; the standard `401`, `403` and `429` of every call.",
                 "tags": [
                     "Hub (core)"
                 ],
@@ -2334,6 +2334,10 @@
                                             ],
                                             "candidate_reference": "STAFF-0042",
                                             "compliance_officer": "Sam Patel",
+                                            "custom_fields": {
+                                                "cost_code": "AB12",
+                                                "start_date": null
+                                            },
                                             "is_active": true,
                                             "compliance_status": "compliant",
                                             "next_expiry_date": "2027-03-31",
@@ -2409,7 +2413,7 @@
             "post": {
                 "operationId": "hub.candidates.create",
                 "summary": "Create a candidate",
-                "description": "Adds a candidate exactly as the Add Candidate page does, with no service set up (every service starts `not_required`; the portal APIs set up what they need when you use them). It is the only way to create a person through the API: portals never create one for you, they take the `candidate_ref` this call returns. Send `first_name`, `last_name` and `email`; `phone`, `roles` (up to 10), `specialties` (up to 10), `candidate_reference`, `compliance_officer` and `is_active` are optional.\n\nSide effects: the candidate is created in Hub and in the account's HB Portal record, and unless `is_active` is false the candidate is emailed their activation link (as every portal does for a candidate it adds). No email is sent for an inactive candidate, or when the account is set to activate candidates by hand; a failure to send never undoes the candidate, and the email can be sent again from the Emails menu on the candidate page. The action is recorded in the candidate's activity as made by the person who created the API key (or, if that person is gone, the client's first user).\n\nDuplicates and errors: an email address the client already has is `422 validation_failed` on `email`: look the person up with `GET /hub/candidates?search=` and use their `candidate_ref`. Other field errors are `422` on the field. `422` on `email` also answers an account that has no HB Portal client yet. If the account has no Hub user to add the candidate as, the answer is `409 conflict`.\n\nIdempotency: send an `Idempotency-Key` header (at most 255 characters). The same key and body within 24 hours returns the first answer with `Idempotent-Replayed: true` and creates nothing; the same key with another body is `409 idempotency_conflict`; only a successful answer is remembered, so a call that failed validation can be corrected under the same key. The key needs the scope `hub:candidates:write`; the call counts against the key's hourly limit.",
+                "description": "Adds a candidate exactly as the Add Candidate page does, with no service set up (every service starts `not_required`; the portal APIs set up what they need when you use them). It is the only way to create a person through the API: portals never create one for you, they take the `candidate_ref` this call returns. Send `first_name`, `last_name` and `email`; `phone`, `roles` (up to 10), `specialties` (up to 10), `candidate_reference`, `compliance_officer`, `custom_fields` and `is_active` are optional.\n\nCustom fields: send `custom_fields` as an object keyed by field `key` (`GET /hub/custom-fields`). Only the keys sent are checked and saved, so a field Hub marks as required may be left out; sending it empty is refused. A bad value, or a key that is unknown or switched off, is `422 validation_failed` on `custom_fields.<key>` and nothing is created.\n\nSide effects: the candidate is created in Hub and in the account's HB Portal record, and unless `is_active` is false the candidate is emailed their activation link (as every portal does for a candidate it adds). No email is sent for an inactive candidate, or when the account is set to activate candidates by hand; a failure to send never undoes the candidate, and the email can be sent again from the Emails menu on the candidate page. The action is recorded in the candidate's activity as made by the person who created the API key (or, if that person is gone, the client's first user).\n\nDuplicates and errors: an email address the client already has is `422 validation_failed` on `email`: look the person up with `GET /hub/candidates?search=` and use their `candidate_ref`. Other field errors are `422` on the field. `422` on `email` also answers an account that has no HB Portal client yet. If the account has no Hub user to add the candidate as, the answer is `409 conflict`.\n\nIdempotency: send an `Idempotency-Key` header (at most 255 characters). The same key and body within 24 hours returns the first answer with `Idempotent-Replayed: true` and creates nothing; the same key with another body is `409 idempotency_conflict`; only a successful answer is remembered, so a call that failed validation can be corrected under the same key. The key needs the scope `hub:candidates:write`; the call counts against the key's hourly limit.",
                 "tags": [
                     "Hub (core)"
                 ],
@@ -2532,6 +2536,40 @@
                                             "Sam Patel"
                                         ],
                                         "maxLength": 150
+                                    },
+                                    "custom_fields": {
+                                        "type": "object",
+                                        "description": "Values for the client's custom fields, an object keyed by field `key` (`GET /hub/custom-fields`). Only the keys sent are checked and saved; a required field may be left out. A required field sent empty, a bad value, or a key that is unknown or switched off, is `422` on `custom_fields.<key>`.",
+                                        "examples": [
+                                            {
+                                                "cost_code": "AB12"
+                                            }
+                                        ],
+                                        "additionalProperties": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "string"
+                                                },
+                                                {
+                                                    "type": "integer"
+                                                },
+                                                {
+                                                    "type": "number"
+                                                },
+                                                {
+                                                    "type": "boolean"
+                                                },
+                                                {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "null"
+                                                }
+                                            ]
+                                        }
                                     }
                                 },
                                 "required": [
@@ -2553,7 +2591,10 @@
                                 ],
                                 "is_active": true,
                                 "candidate_reference": "STAFF-0042",
-                                "compliance_officer": "Sam Patel"
+                                "compliance_officer": "Sam Patel",
+                                "custom_fields": {
+                                    "cost_code": "AB12"
+                                }
                             }
                         }
                     }
@@ -2608,6 +2649,10 @@
                                         ],
                                         "candidate_reference": "STAFF-0042",
                                         "compliance_officer": "Sam Patel",
+                                        "custom_fields": {
+                                            "cost_code": "AB12",
+                                            "start_date": null
+                                        },
                                         "is_active": true,
                                         "compliance_status": "compliant",
                                         "next_expiry_date": "2027-03-31",
@@ -2674,22 +2719,22 @@
                     {
                         "lang": "shell",
                         "label": "cURL",
-                        "source": "#!/usr/bin/env sh\n# Create a candidate: POST /api/v2/hub/candidates\n# Needs curl and jq. Set HUB_API_KEY (and HUB_BASE_URL for a sandbox) or replace the placeholders below.\nset -eu\n\nBASE_URL=\"${HUB_BASE_URL:-https://hub.hbcompliance.co.uk}\"\nAPI_KEY=\"${HUB_API_KEY:-hbk_replace_with_your_api_key}\"\n\n# 1. Exchange the API key for a bearer token. It lasts 60 minutes: keep it and reuse it.\nSTATUS=$(curl -sS -o token.json -w '%{http_code}' -X POST \"$BASE_URL/api/v2/auth/token\" \\\n  -H \"Accept: application/json\" -H \"Content-Type: application/json\" \\\n  -d \"{\\\"api_key\\\": \\\"$API_KEY\\\"}\")\nif [ \"$STATUS\" -ge 400 ]; then\n  echo \"HTTP $STATUS: $(jq -r '[.error, .message, .request_id] | join(\" | \")' token.json)\" >&2\n  exit 1\nfi\nACCESS_TOKEN=$(jq -r '.access_token' token.json)\n\n# 2. Create a candidate.\nBODY='{\n    \"first_name\": \"Jane\",\n    \"last_name\": \"Doe\",\n    \"email\": \"jane.doe@example.com\",\n    \"phone\": \"07700 900123\",\n    \"roles\": [\n        \"Staff Nurse\"\n    ],\n    \"specialties\": [\n        \"Theatre\"\n    ],\n    \"is_active\": true,\n    \"candidate_reference\": \"STAFF-0042\",\n    \"compliance_officer\": \"Sam Patel\"\n}'\nSTATUS=$(curl -sS -o response.json -w '%{http_code}' -X POST \"$BASE_URL/api/v2/hub/candidates\" \\\n  -H \"Authorization: Bearer $ACCESS_TOKEN\" \\\n  -H \"Accept: application/json\" \\\n  -H \"Idempotency-Key: 4e7ab9bf-8a0c-4a2d-afda-e24e7e794d0c\" \\\n  -H \"Content-Type: application/json\" \\\n  --data \"$BODY\")\nif [ \"$STATUS\" -ge 400 ]; then\n  echo \"HTTP $STATUS: $(jq -r '[.error, .message, .request_id] | join(\" | \")' response.json)\" >&2\n  jq '.details // empty' response.json >&2\n  exit 1\nfi\njq . response.json\n"
+                        "source": "#!/usr/bin/env sh\n# Create a candidate: POST /api/v2/hub/candidates\n# Needs curl and jq. Set HUB_API_KEY (and HUB_BASE_URL for a sandbox) or replace the placeholders below.\nset -eu\n\nBASE_URL=\"${HUB_BASE_URL:-https://hub.hbcompliance.co.uk}\"\nAPI_KEY=\"${HUB_API_KEY:-hbk_replace_with_your_api_key}\"\n\n# 1. Exchange the API key for a bearer token. It lasts 60 minutes: keep it and reuse it.\nSTATUS=$(curl -sS -o token.json -w '%{http_code}' -X POST \"$BASE_URL/api/v2/auth/token\" \\\n  -H \"Accept: application/json\" -H \"Content-Type: application/json\" \\\n  -d \"{\\\"api_key\\\": \\\"$API_KEY\\\"}\")\nif [ \"$STATUS\" -ge 400 ]; then\n  echo \"HTTP $STATUS: $(jq -r '[.error, .message, .request_id] | join(\" | \")' token.json)\" >&2\n  exit 1\nfi\nACCESS_TOKEN=$(jq -r '.access_token' token.json)\n\n# 2. Create a candidate.\nBODY='{\n    \"first_name\": \"Jane\",\n    \"last_name\": \"Doe\",\n    \"email\": \"jane.doe@example.com\",\n    \"phone\": \"07700 900123\",\n    \"roles\": [\n        \"Staff Nurse\"\n    ],\n    \"specialties\": [\n        \"Theatre\"\n    ],\n    \"is_active\": true,\n    \"candidate_reference\": \"STAFF-0042\",\n    \"compliance_officer\": \"Sam Patel\",\n    \"custom_fields\": {\n        \"cost_code\": \"AB12\"\n    }\n}'\nSTATUS=$(curl -sS -o response.json -w '%{http_code}' -X POST \"$BASE_URL/api/v2/hub/candidates\" \\\n  -H \"Authorization: Bearer $ACCESS_TOKEN\" \\\n  -H \"Accept: application/json\" \\\n  -H \"Idempotency-Key: 4e7ab9bf-8a0c-4a2d-afda-e24e7e794d0c\" \\\n  -H \"Content-Type: application/json\" \\\n  --data \"$BODY\")\nif [ \"$STATUS\" -ge 400 ]; then\n  echo \"HTTP $STATUS: $(jq -r '[.error, .message, .request_id] | join(\" | \")' response.json)\" >&2\n  jq '.details // empty' response.json >&2\n  exit 1\nfi\njq . response.json\n"
                     },
                     {
                         "lang": "javascript",
                         "label": "JavaScript (Node.js 18+)",
-                        "source": "// Create a candidate: POST /api/v2/hub/candidates\n// Node.js 18 or newer (global fetch, FormData, Blob), no packages. Save as sample.mjs and run: node sample.mjs\n// Set HUB_API_KEY (and HUB_BASE_URL for a sandbox) or replace the placeholders below.\n\nconst BASE_URL = (process.env.HUB_BASE_URL ?? 'https://hub.hbcompliance.co.uk').replace(/\\/$/, '');\nconst API_KEY = process.env.HUB_API_KEY ?? 'hbk_replace_with_your_api_key';\n\n/** The standard error body: { error, message, details, request_id }. */\nclass HubApiError extends Error {\n  constructor(status, body) {\n    super(body?.message ?? `HTTP ${status}`);\n    this.status = status;\n    this.code = body?.error;\n    this.details = body?.details;\n    this.requestId = body?.request_id;\n  }\n}\n\nlet tokens = null;\n\nasync function postJson(path, payload) {\n  const res = await fetch(`${BASE_URL}${path}`, {\n    method: 'POST',\n    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },\n    body: JSON.stringify(payload),\n  });\n  const body = await res.json().catch(() => null);\n  if (!res.ok) throw new HubApiError(res.status, body);\n  return body;\n}\n\nconst exchangeApiKey = async () => { tokens = await postJson('/api/v2/auth/token', { api_key: API_KEY }); };\n\n/** Sends a call with the bearer token; renews the token once on 401 invalid_token. */\nasync function hubFetch(path, init = {}, canRetry = true) {\n  if (!tokens) await exchangeApiKey();\n  const res = await fetch(`${BASE_URL}${path}`, {\n    ...init,\n    headers: { Accept: 'application/json', Authorization: `Bearer ${tokens.access_token}`, ...init.headers },\n  });\n  if (res.status === 401 && canRetry) {\n    const body = await res.clone().json().catch(() => null);\n    if (body?.error === 'invalid_token') {\n      try { tokens = await postJson('/api/v2/auth/refresh', { refresh_token: tokens.refresh_token }); } catch { await exchangeApiKey(); }\n      return hubFetch(path, init, false);\n    }\n  }\n  if (!res.ok) throw new HubApiError(res.status, await res.json().catch(() => null));\n  return res;\n}\n\ntry {\n  const payload = {\n    first_name: 'Jane',\n    last_name: 'Doe',\n    email: 'jane.doe@example.com',\n    phone: '07700 900123',\n    roles: ['Staff Nurse'],\n    specialties: ['Theatre'],\n    is_active: true,\n    candidate_reference: 'STAFF-0042',\n    compliance_officer: 'Sam Patel'\n  };\n  const res = await hubFetch(`/api/v2/hub/candidates`, { method: 'POST', headers: { 'Idempotency-Key': '4e7ab9bf-8a0c-4a2d-afda-e24e7e794d0c', 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });\n  console.log(await res.json());\n} catch (error) {\n  if (!(error instanceof HubApiError)) throw error;\n  console.error(`HTTP ${error.status} ${error.code}: ${error.message} (request_id ${error.requestId})`);\n  if (error.details) console.error(error.details);\n  process.exitCode = 1;\n}\n"
+                        "source": "// Create a candidate: POST /api/v2/hub/candidates\n// Node.js 18 or newer (global fetch, FormData, Blob), no packages. Save as sample.mjs and run: node sample.mjs\n// Set HUB_API_KEY (and HUB_BASE_URL for a sandbox) or replace the placeholders below.\n\nconst BASE_URL = (process.env.HUB_BASE_URL ?? 'https://hub.hbcompliance.co.uk').replace(/\\/$/, '');\nconst API_KEY = process.env.HUB_API_KEY ?? 'hbk_replace_with_your_api_key';\n\n/** The standard error body: { error, message, details, request_id }. */\nclass HubApiError extends Error {\n  constructor(status, body) {\n    super(body?.message ?? `HTTP ${status}`);\n    this.status = status;\n    this.code = body?.error;\n    this.details = body?.details;\n    this.requestId = body?.request_id;\n  }\n}\n\nlet tokens = null;\n\nasync function postJson(path, payload) {\n  const res = await fetch(`${BASE_URL}${path}`, {\n    method: 'POST',\n    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },\n    body: JSON.stringify(payload),\n  });\n  const body = await res.json().catch(() => null);\n  if (!res.ok) throw new HubApiError(res.status, body);\n  return body;\n}\n\nconst exchangeApiKey = async () => { tokens = await postJson('/api/v2/auth/token', { api_key: API_KEY }); };\n\n/** Sends a call with the bearer token; renews the token once on 401 invalid_token. */\nasync function hubFetch(path, init = {}, canRetry = true) {\n  if (!tokens) await exchangeApiKey();\n  const res = await fetch(`${BASE_URL}${path}`, {\n    ...init,\n    headers: { Accept: 'application/json', Authorization: `Bearer ${tokens.access_token}`, ...init.headers },\n  });\n  if (res.status === 401 && canRetry) {\n    const body = await res.clone().json().catch(() => null);\n    if (body?.error === 'invalid_token') {\n      try { tokens = await postJson('/api/v2/auth/refresh', { refresh_token: tokens.refresh_token }); } catch { await exchangeApiKey(); }\n      return hubFetch(path, init, false);\n    }\n  }\n  if (!res.ok) throw new HubApiError(res.status, await res.json().catch(() => null));\n  return res;\n}\n\ntry {\n  const payload = {\n    first_name: 'Jane',\n    last_name: 'Doe',\n    email: 'jane.doe@example.com',\n    phone: '07700 900123',\n    roles: ['Staff Nurse'],\n    specialties: ['Theatre'],\n    is_active: true,\n    candidate_reference: 'STAFF-0042',\n    compliance_officer: 'Sam Patel',\n    custom_fields: {\n      cost_code: 'AB12'\n    }\n  };\n  const res = await hubFetch(`/api/v2/hub/candidates`, { method: 'POST', headers: { 'Idempotency-Key': '4e7ab9bf-8a0c-4a2d-afda-e24e7e794d0c', 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });\n  console.log(await res.json());\n} catch (error) {\n  if (!(error instanceof HubApiError)) throw error;\n  console.error(`HTTP ${error.status} ${error.code}: ${error.message} (request_id ${error.requestId})`);\n  if (error.details) console.error(error.details);\n  process.exitCode = 1;\n}\n"
                     },
                     {
                         "lang": "php",
                         "label": "PHP (curl)",
-                        "source": "<?php\n\n// Create a candidate: POST /api/v2/hub/candidates\n// Plain PHP 8.1 or newer with ext-curl and ext-json: no packages. Run: php sample.php\n// Set HUB_API_KEY (and HUB_BASE_URL for a sandbox) or replace the placeholders below.\n\n$baseUrl = rtrim(getenv('HUB_BASE_URL') ?: 'https://hub.hbcompliance.co.uk', '/');\n$apiKey = getenv('HUB_API_KEY') ?: 'hbk_replace_with_your_api_key';\n\n/**\n * One HTTP call with curl. Returns [status, raw body].\n *\n * @param  list<string>  $headers\n * @param  string|array<string, mixed>|null  $body  a JSON string, or an array with CURLFile values for multipart/form-data\n * @return array{0: int, 1: string}\n */\nfunction hubHttp(string $method, string $url, array $headers, string|array|null $body = null): array\n{\n    $curl = curl_init($url);\n    curl_setopt_array($curl, [\n        CURLOPT_CUSTOMREQUEST => $method,\n        CURLOPT_HTTPHEADER => $headers,\n        CURLOPT_RETURNTRANSFER => true,\n        CURLOPT_TIMEOUT => 60,\n    ]);\n\n    if ($body !== null) {\n        curl_setopt($curl, CURLOPT_POSTFIELDS, $body);\n    }\n\n    $raw = curl_exec($curl);\n\n    if ($raw === false) {\n        throw new RuntimeException('Network error: '.curl_error($curl));\n    }\n\n    return [curl_getinfo($curl, CURLINFO_RESPONSE_CODE), $raw];\n}\n\n/** Prints the standard error body {error, message, details, request_id} and stops. */\nfunction hubFail(int $status, string $raw): never\n{\n    $error = json_decode($raw, true);\n    fwrite(STDERR, sprintf(\"HTTP %d %s: %s (request_id %s)\\n\", $status, $error['error'] ?? 'error', $error['message'] ?? $raw, $error['request_id'] ?? '-'));\n\n    if (! empty($error['details'])) {\n        fwrite(STDERR, json_encode($error['details'], JSON_PRETTY_PRINT).\"\\n\");\n    }\n\n    exit(1);\n}\n\n/** The bearer token: exchanged on first use, renewed from the refresh token when asked (a new exchange if it is refused). */\nfunction hubToken(bool $renew = false): string\n{\n    global $baseUrl, $apiKey;\n    static $tokens = null;\n    $json = ['Accept: application/json', 'Content-Type: application/json'];\n\n    if ($renew && $tokens !== null) {\n        [$status, $raw] = hubHttp('POST', \"{$baseUrl}/api/v2/auth/refresh\", $json, json_encode(['refresh_token' => $tokens['refresh_token']]));\n        $tokens = $status === 200 ? json_decode($raw, true) : null;\n    }\n\n    if ($tokens === null) {\n        [$status, $raw] = hubHttp('POST', \"{$baseUrl}/api/v2/auth/token\", $json, json_encode(['api_key' => $apiKey]));\n\n        if ($status !== 200) {\n            hubFail($status, $raw);\n        }\n\n        $tokens = json_decode($raw, true);\n    }\n\n    return $tokens['access_token'];\n}\n\n/**\n * A call with the bearer token; renews the token once on 401 invalid_token. Returns [status, raw body].\n *\n * @param  list<string>  $headers\n * @param  string|array<string, mixed>|null  $body\n * @return array{0: int, 1: string}\n */\nfunction hubRequest(string $method, string $path, array $headers = [], string|array|null $body = null): array\n{\n    global $baseUrl;\n    $send = fn (string $token): array => hubHttp($method, $baseUrl.$path, ['Accept: application/json', 'Authorization: Bearer '.$token, ...$headers], $body);\n    [$status, $raw] = $send(hubToken());\n\n    if ($status === 401 && (json_decode($raw, true)['error'] ?? null) === 'invalid_token') {\n        [$status, $raw] = $send(hubToken(renew: true));\n    }\n\n    if ($status >= 400) {\n        hubFail($status, $raw);\n    }\n\n    return [$status, $raw];\n}\n\n$payload = [\n    'first_name' => 'Jane',\n    'last_name' => 'Doe',\n    'email' => 'jane.doe@example.com',\n    'phone' => '07700 900123',\n    'roles' => ['Staff Nurse'],\n    'specialties' => ['Theatre'],\n    'is_active' => true,\n    'candidate_reference' => 'STAFF-0042',\n    'compliance_officer' => 'Sam Patel',\n];\n\n[$status, $raw] = hubRequest('POST', '/api/v2/hub/candidates', ['Idempotency-Key: 4e7ab9bf-8a0c-4a2d-afda-e24e7e794d0c', 'Content-Type: application/json'], json_encode($payload, JSON_THROW_ON_ERROR));\n\necho json_encode(json_decode($raw, true), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), \"\\n\";\n"
+                        "source": "<?php\n\n// Create a candidate: POST /api/v2/hub/candidates\n// Plain PHP 8.1 or newer with ext-curl and ext-json: no packages. Run: php sample.php\n// Set HUB_API_KEY (and HUB_BASE_URL for a sandbox) or replace the placeholders below.\n\n$baseUrl = rtrim(getenv('HUB_BASE_URL') ?: 'https://hub.hbcompliance.co.uk', '/');\n$apiKey = getenv('HUB_API_KEY') ?: 'hbk_replace_with_your_api_key';\n\n/**\n * One HTTP call with curl. Returns [status, raw body].\n *\n * @param  list<string>  $headers\n * @param  string|array<string, mixed>|null  $body  a JSON string, or an array with CURLFile values for multipart/form-data\n * @return array{0: int, 1: string}\n */\nfunction hubHttp(string $method, string $url, array $headers, string|array|null $body = null): array\n{\n    $curl = curl_init($url);\n    curl_setopt_array($curl, [\n        CURLOPT_CUSTOMREQUEST => $method,\n        CURLOPT_HTTPHEADER => $headers,\n        CURLOPT_RETURNTRANSFER => true,\n        CURLOPT_TIMEOUT => 60,\n    ]);\n\n    if ($body !== null) {\n        curl_setopt($curl, CURLOPT_POSTFIELDS, $body);\n    }\n\n    $raw = curl_exec($curl);\n\n    if ($raw === false) {\n        throw new RuntimeException('Network error: '.curl_error($curl));\n    }\n\n    return [curl_getinfo($curl, CURLINFO_RESPONSE_CODE), $raw];\n}\n\n/** Prints the standard error body {error, message, details, request_id} and stops. */\nfunction hubFail(int $status, string $raw): never\n{\n    $error = json_decode($raw, true);\n    fwrite(STDERR, sprintf(\"HTTP %d %s: %s (request_id %s)\\n\", $status, $error['error'] ?? 'error', $error['message'] ?? $raw, $error['request_id'] ?? '-'));\n\n    if (! empty($error['details'])) {\n        fwrite(STDERR, json_encode($error['details'], JSON_PRETTY_PRINT).\"\\n\");\n    }\n\n    exit(1);\n}\n\n/** The bearer token: exchanged on first use, renewed from the refresh token when asked (a new exchange if it is refused). */\nfunction hubToken(bool $renew = false): string\n{\n    global $baseUrl, $apiKey;\n    static $tokens = null;\n    $json = ['Accept: application/json', 'Content-Type: application/json'];\n\n    if ($renew && $tokens !== null) {\n        [$status, $raw] = hubHttp('POST', \"{$baseUrl}/api/v2/auth/refresh\", $json, json_encode(['refresh_token' => $tokens['refresh_token']]));\n        $tokens = $status === 200 ? json_decode($raw, true) : null;\n    }\n\n    if ($tokens === null) {\n        [$status, $raw] = hubHttp('POST', \"{$baseUrl}/api/v2/auth/token\", $json, json_encode(['api_key' => $apiKey]));\n\n        if ($status !== 200) {\n            hubFail($status, $raw);\n        }\n\n        $tokens = json_decode($raw, true);\n    }\n\n    return $tokens['access_token'];\n}\n\n/**\n * A call with the bearer token; renews the token once on 401 invalid_token. Returns [status, raw body].\n *\n * @param  list<string>  $headers\n * @param  string|array<string, mixed>|null  $body\n * @return array{0: int, 1: string}\n */\nfunction hubRequest(string $method, string $path, array $headers = [], string|array|null $body = null): array\n{\n    global $baseUrl;\n    $send = fn (string $token): array => hubHttp($method, $baseUrl.$path, ['Accept: application/json', 'Authorization: Bearer '.$token, ...$headers], $body);\n    [$status, $raw] = $send(hubToken());\n\n    if ($status === 401 && (json_decode($raw, true)['error'] ?? null) === 'invalid_token') {\n        [$status, $raw] = $send(hubToken(renew: true));\n    }\n\n    if ($status >= 400) {\n        hubFail($status, $raw);\n    }\n\n    return [$status, $raw];\n}\n\n$payload = [\n    'first_name' => 'Jane',\n    'last_name' => 'Doe',\n    'email' => 'jane.doe@example.com',\n    'phone' => '07700 900123',\n    'roles' => ['Staff Nurse'],\n    'specialties' => ['Theatre'],\n    'is_active' => true,\n    'candidate_reference' => 'STAFF-0042',\n    'compliance_officer' => 'Sam Patel',\n    'custom_fields' => [\n        'cost_code' => 'AB12',\n    ],\n];\n\n[$status, $raw] = hubRequest('POST', '/api/v2/hub/candidates', ['Idempotency-Key: 4e7ab9bf-8a0c-4a2d-afda-e24e7e794d0c', 'Content-Type: application/json'], json_encode($payload, JSON_THROW_ON_ERROR));\n\necho json_encode(json_decode($raw, true), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), \"\\n\";\n"
                     },
                     {
                         "lang": "python",
                         "label": "Python (requests)",
-                        "source": "\"\"\"Create a candidate: POST /api/v2/hub/candidates\n\nPython 3.9 or newer with requests (pip install requests). Run: python sample.py\nSet HUB_API_KEY (and HUB_BASE_URL for a sandbox) or replace the placeholders below.\n\"\"\"\nimport os\nimport sys\n\nimport requests\n\nBASE_URL = os.environ.get(\"HUB_BASE_URL\", \"https://hub.hbcompliance.co.uk\").rstrip(\"/\")\nAPI_KEY = os.environ.get(\"HUB_API_KEY\", \"hbk_replace_with_your_api_key\")\n\n\nclass HubApiError(Exception):\n    \"\"\"The standard error body: {error, message, details, request_id}.\"\"\"\n\n    def __init__(self, status, body):\n        body = body if isinstance(body, dict) else {}\n        super().__init__(body.get(\"message\", f\"HTTP {status}\"))\n        self.status = status\n        self.code = body.get(\"error\")\n        self.details = body.get(\"details\")\n        self.request_id = body.get(\"request_id\")\n\n\ndef body_of(response):\n    try:\n        return response.json()\n    except ValueError:\n        return None\n\n\nclass HubClient:\n    \"\"\"Exchanges the API key for a bearer token on first use and renews it once on 401 invalid_token.\"\"\"\n\n    def __init__(self):\n        self.session = requests.Session()\n        self.session.headers[\"Accept\"] = \"application/json\"\n        self.tokens = None\n\n    def _post_json(self, path, payload):\n        response = self.session.post(f\"{BASE_URL}{path}\", json=payload, timeout=30)\n\n        if not response.ok:\n            raise HubApiError(response.status_code, body_of(response))\n\n        self.tokens = response.json()\n\n    def exchange_api_key(self):\n        self._post_json(\"/api/v2/auth/token\", {\"api_key\": API_KEY})\n\n    def refresh(self):\n        try:\n            self._post_json(\"/api/v2/auth/refresh\", {\"refresh_token\": self.tokens[\"refresh_token\"]})\n        except HubApiError:\n            self.exchange_api_key()\n\n    def request(self, method, path, **kwargs):\n        if self.tokens is None:\n            self.exchange_api_key()\n\n        extra_headers = kwargs.pop(\"headers\", {})\n\n        for attempt in (1, 2):\n            headers = {\"Authorization\": f\"Bearer {self.tokens['access_token']}\", **extra_headers}\n            response = self.session.request(method, f\"{BASE_URL}{path}\", headers=headers, timeout=60, **kwargs)\n            body = body_of(response) if response.status_code == 401 else None\n\n            if attempt == 1 and isinstance(body, dict) and body.get(\"error\") == \"invalid_token\":\n                self.refresh()\n                continue\n\n            break\n\n        if not response.ok:\n            raise HubApiError(response.status_code, body_of(response))\n\n        return response\n\n\nclient = HubClient()\n\npayload = {\n    \"first_name\": \"Jane\",\n    \"last_name\": \"Doe\",\n    \"email\": \"jane.doe@example.com\",\n    \"phone\": \"07700 900123\",\n    \"roles\": [\"Staff Nurse\"],\n    \"specialties\": [\"Theatre\"],\n    \"is_active\": True,\n    \"candidate_reference\": \"STAFF-0042\",\n    \"compliance_officer\": \"Sam Patel\",\n}\n\ntry:\n    response = client.request(\"POST\", \"/api/v2/hub/candidates\", headers={\"Idempotency-Key\": \"4e7ab9bf-8a0c-4a2d-afda-e24e7e794d0c\"}, json=payload)\n    print(response.json())\nexcept HubApiError as error:\n    print(f\"HTTP {error.status} {error.code}: {error} (request_id {error.request_id})\", file=sys.stderr)\n\n    if error.details:\n        print(error.details, file=sys.stderr)\n\n    sys.exit(1)\n"
+                        "source": "\"\"\"Create a candidate: POST /api/v2/hub/candidates\n\nPython 3.9 or newer with requests (pip install requests). Run: python sample.py\nSet HUB_API_KEY (and HUB_BASE_URL for a sandbox) or replace the placeholders below.\n\"\"\"\nimport os\nimport sys\n\nimport requests\n\nBASE_URL = os.environ.get(\"HUB_BASE_URL\", \"https://hub.hbcompliance.co.uk\").rstrip(\"/\")\nAPI_KEY = os.environ.get(\"HUB_API_KEY\", \"hbk_replace_with_your_api_key\")\n\n\nclass HubApiError(Exception):\n    \"\"\"The standard error body: {error, message, details, request_id}.\"\"\"\n\n    def __init__(self, status, body):\n        body = body if isinstance(body, dict) else {}\n        super().__init__(body.get(\"message\", f\"HTTP {status}\"))\n        self.status = status\n        self.code = body.get(\"error\")\n        self.details = body.get(\"details\")\n        self.request_id = body.get(\"request_id\")\n\n\ndef body_of(response):\n    try:\n        return response.json()\n    except ValueError:\n        return None\n\n\nclass HubClient:\n    \"\"\"Exchanges the API key for a bearer token on first use and renews it once on 401 invalid_token.\"\"\"\n\n    def __init__(self):\n        self.session = requests.Session()\n        self.session.headers[\"Accept\"] = \"application/json\"\n        self.tokens = None\n\n    def _post_json(self, path, payload):\n        response = self.session.post(f\"{BASE_URL}{path}\", json=payload, timeout=30)\n\n        if not response.ok:\n            raise HubApiError(response.status_code, body_of(response))\n\n        self.tokens = response.json()\n\n    def exchange_api_key(self):\n        self._post_json(\"/api/v2/auth/token\", {\"api_key\": API_KEY})\n\n    def refresh(self):\n        try:\n            self._post_json(\"/api/v2/auth/refresh\", {\"refresh_token\": self.tokens[\"refresh_token\"]})\n        except HubApiError:\n            self.exchange_api_key()\n\n    def request(self, method, path, **kwargs):\n        if self.tokens is None:\n            self.exchange_api_key()\n\n        extra_headers = kwargs.pop(\"headers\", {})\n\n        for attempt in (1, 2):\n            headers = {\"Authorization\": f\"Bearer {self.tokens['access_token']}\", **extra_headers}\n            response = self.session.request(method, f\"{BASE_URL}{path}\", headers=headers, timeout=60, **kwargs)\n            body = body_of(response) if response.status_code == 401 else None\n\n            if attempt == 1 and isinstance(body, dict) and body.get(\"error\") == \"invalid_token\":\n                self.refresh()\n                continue\n\n            break\n\n        if not response.ok:\n            raise HubApiError(response.status_code, body_of(response))\n\n        return response\n\n\nclient = HubClient()\n\npayload = {\n    \"first_name\": \"Jane\",\n    \"last_name\": \"Doe\",\n    \"email\": \"jane.doe@example.com\",\n    \"phone\": \"07700 900123\",\n    \"roles\": [\"Staff Nurse\"],\n    \"specialties\": [\"Theatre\"],\n    \"is_active\": True,\n    \"candidate_reference\": \"STAFF-0042\",\n    \"compliance_officer\": \"Sam Patel\",\n    \"custom_fields\": {\n        \"cost_code\": \"AB12\",\n    },\n}\n\ntry:\n    response = client.request(\"POST\", \"/api/v2/hub/candidates\", headers={\"Idempotency-Key\": \"4e7ab9bf-8a0c-4a2d-afda-e24e7e794d0c\"}, json=payload)\n    print(response.json())\nexcept HubApiError as error:\n    print(f\"HTTP {error.status} {error.code}: {error} (request_id {error.request_id})\", file=sys.stderr)\n\n    if error.details:\n        print(error.details, file=sys.stderr)\n\n    sys.exit(1)\n"
                     }
                 ]
             }
@@ -2768,6 +2813,10 @@
                                         ],
                                         "candidate_reference": "STAFF-0042",
                                         "compliance_officer": "Sam Patel",
+                                        "custom_fields": {
+                                            "cost_code": "AB12",
+                                            "start_date": null
+                                        },
                                         "is_active": true,
                                         "compliance_status": "compliant",
                                         "next_expiry_date": "2027-03-31",
@@ -2841,7 +2890,7 @@
             "patch": {
                 "operationId": "hub.candidates.update",
                 "summary": "Update a candidate",
-                "description": "Changes a candidate's identity and Hub's own fields; only the fields you send change, and fields you leave out keep their value (a PATCH has no required field). It accepts `first_name`, `last_name`, `email`, `phone`, `roles`, `specialties`, `candidate_reference`, `compliance_officer` and `is_active`. `roles` and `specialties` replace the whole list, so send every value you want to keep. `phone`, `candidate_reference` and `compliance_officer` can be set to `null` to clear them.\n\nName, email and phone are also written to the candidate's HB Portal record (and the first and last name to their login), because the portals read them from there: a change here is what the portal APIs and emails show next. `is_active` makes the candidate active or inactive, as the buttons on the candidate page do (there is no delete; inactive is the equivalent). No email is sent. The change is recorded in the candidate's activity as made by the person who created the API key.\n\nErrors: `422 validation_failed` on the field for an invalid value, and on `email` when another candidate of the client already uses that address; a malformed, unknown or other client's `candidate_ref` answers `404 not_found`. Sending the same body again gives the same result, so a retry is safe; the call does not take `Idempotency-Key`. The key needs the scope `hub:candidates:write`.",
+                "description": "Changes a candidate's identity and Hub's own fields; only the fields you send change, and fields you leave out keep their value (a PATCH has no required field). It accepts `first_name`, `last_name`, `email`, `phone`, `roles`, `specialties`, `candidate_reference`, `compliance_officer`, `custom_fields` and `is_active`. `roles` and `specialties` replace the whole list, so send every value you want to keep. `phone`, `candidate_reference` and `compliance_officer` can be set to `null` to clear them. `custom_fields` is an object keyed by field `key`: only the keys sent change, `null` clears one (not a required one), and a required field left out never fails the call.\n\nName, email and phone are also written to the candidate's HB Portal record (and the first and last name to their login), because the portals read them from there: a change here is what the portal APIs and emails show next. `is_active` makes the candidate active or inactive, as the buttons on the candidate page do (there is no delete; inactive is the equivalent). No email is sent. The change is recorded in the candidate's activity as made by the person who created the API key.\n\nErrors: `422 validation_failed` on the field for an invalid value, and on `email` when another candidate of the client already uses that address; a malformed, unknown or other client's `candidate_ref` answers `404 not_found`. Sending the same body again gives the same result, so a retry is safe; the call does not take `Idempotency-Key`. The key needs the scope `hub:candidates:write`.",
                 "tags": [
                     "Hub (core)"
                 ],
@@ -2962,6 +3011,40 @@
                                         "examples": [
                                             true
                                         ]
+                                    },
+                                    "custom_fields": {
+                                        "type": "object",
+                                        "description": "Values for the client's custom fields, an object keyed by field `key` (`GET /hub/custom-fields`). Only the keys sent are checked and saved, and `null` clears one. A required field sent empty, a bad value, or a key that is unknown or switched off, is `422` on `custom_fields.<key>`.",
+                                        "examples": [
+                                            {
+                                                "cost_code": "AB12"
+                                            }
+                                        ],
+                                        "additionalProperties": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "string"
+                                                },
+                                                {
+                                                    "type": "integer"
+                                                },
+                                                {
+                                                    "type": "number"
+                                                },
+                                                {
+                                                    "type": "boolean"
+                                                },
+                                                {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "null"
+                                                }
+                                            ]
+                                        }
                                     }
                                 }
                             },
@@ -2978,7 +3061,10 @@
                                 ],
                                 "candidate_reference": "STAFF-0042",
                                 "compliance_officer": "Sam Patel",
-                                "is_active": true
+                                "is_active": true,
+                                "custom_fields": {
+                                    "cost_code": "AB12"
+                                }
                             }
                         }
                     },
@@ -3031,6 +3117,10 @@
                                         ],
                                         "candidate_reference": "STAFF-0042",
                                         "compliance_officer": "Sam Patel",
+                                        "custom_fields": {
+                                            "cost_code": "AB12",
+                                            "start_date": null
+                                        },
                                         "is_active": true,
                                         "compliance_status": "compliant",
                                         "next_expiry_date": "2027-03-31",
@@ -3094,22 +3184,191 @@
                     {
                         "lang": "shell",
                         "label": "cURL",
-                        "source": "#!/usr/bin/env sh\n# Update a candidate: PATCH /api/v2/hub/candidates/9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f\n# Needs curl and jq. Set HUB_API_KEY (and HUB_BASE_URL for a sandbox) or replace the placeholders below.\nset -eu\n\nBASE_URL=\"${HUB_BASE_URL:-https://hub.hbcompliance.co.uk}\"\nAPI_KEY=\"${HUB_API_KEY:-hbk_replace_with_your_api_key}\"\n\n# 1. Exchange the API key for a bearer token. It lasts 60 minutes: keep it and reuse it.\nSTATUS=$(curl -sS -o token.json -w '%{http_code}' -X POST \"$BASE_URL/api/v2/auth/token\" \\\n  -H \"Accept: application/json\" -H \"Content-Type: application/json\" \\\n  -d \"{\\\"api_key\\\": \\\"$API_KEY\\\"}\")\nif [ \"$STATUS\" -ge 400 ]; then\n  echo \"HTTP $STATUS: $(jq -r '[.error, .message, .request_id] | join(\" | \")' token.json)\" >&2\n  exit 1\nfi\nACCESS_TOKEN=$(jq -r '.access_token' token.json)\n\n# 2. Update a candidate.\nBODY='{\n    \"first_name\": \"Jane\",\n    \"last_name\": \"Doe\",\n    \"email\": \"jane.doe@example.com\",\n    \"phone\": \"07700 900123\",\n    \"roles\": [\n        \"Staff Nurse\"\n    ],\n    \"specialties\": [\n        \"Theatre\"\n    ],\n    \"candidate_reference\": \"STAFF-0042\",\n    \"compliance_officer\": \"Sam Patel\",\n    \"is_active\": true\n}'\nSTATUS=$(curl -sS -o response.json -w '%{http_code}' -X PATCH \"$BASE_URL/api/v2/hub/candidates/9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f\" \\\n  -H \"Authorization: Bearer $ACCESS_TOKEN\" \\\n  -H \"Accept: application/json\" \\\n  -H \"Content-Type: application/json\" \\\n  --data \"$BODY\")\nif [ \"$STATUS\" -ge 400 ]; then\n  echo \"HTTP $STATUS: $(jq -r '[.error, .message, .request_id] | join(\" | \")' response.json)\" >&2\n  jq '.details // empty' response.json >&2\n  exit 1\nfi\njq . response.json\n"
+                        "source": "#!/usr/bin/env sh\n# Update a candidate: PATCH /api/v2/hub/candidates/9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f\n# Needs curl and jq. Set HUB_API_KEY (and HUB_BASE_URL for a sandbox) or replace the placeholders below.\nset -eu\n\nBASE_URL=\"${HUB_BASE_URL:-https://hub.hbcompliance.co.uk}\"\nAPI_KEY=\"${HUB_API_KEY:-hbk_replace_with_your_api_key}\"\n\n# 1. Exchange the API key for a bearer token. It lasts 60 minutes: keep it and reuse it.\nSTATUS=$(curl -sS -o token.json -w '%{http_code}' -X POST \"$BASE_URL/api/v2/auth/token\" \\\n  -H \"Accept: application/json\" -H \"Content-Type: application/json\" \\\n  -d \"{\\\"api_key\\\": \\\"$API_KEY\\\"}\")\nif [ \"$STATUS\" -ge 400 ]; then\n  echo \"HTTP $STATUS: $(jq -r '[.error, .message, .request_id] | join(\" | \")' token.json)\" >&2\n  exit 1\nfi\nACCESS_TOKEN=$(jq -r '.access_token' token.json)\n\n# 2. Update a candidate.\nBODY='{\n    \"first_name\": \"Jane\",\n    \"last_name\": \"Doe\",\n    \"email\": \"jane.doe@example.com\",\n    \"phone\": \"07700 900123\",\n    \"roles\": [\n        \"Staff Nurse\"\n    ],\n    \"specialties\": [\n        \"Theatre\"\n    ],\n    \"candidate_reference\": \"STAFF-0042\",\n    \"compliance_officer\": \"Sam Patel\",\n    \"is_active\": true,\n    \"custom_fields\": {\n        \"cost_code\": \"AB12\"\n    }\n}'\nSTATUS=$(curl -sS -o response.json -w '%{http_code}' -X PATCH \"$BASE_URL/api/v2/hub/candidates/9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f\" \\\n  -H \"Authorization: Bearer $ACCESS_TOKEN\" \\\n  -H \"Accept: application/json\" \\\n  -H \"Content-Type: application/json\" \\\n  --data \"$BODY\")\nif [ \"$STATUS\" -ge 400 ]; then\n  echo \"HTTP $STATUS: $(jq -r '[.error, .message, .request_id] | join(\" | \")' response.json)\" >&2\n  jq '.details // empty' response.json >&2\n  exit 1\nfi\njq . response.json\n"
                     },
                     {
                         "lang": "javascript",
                         "label": "JavaScript (Node.js 18+)",
-                        "source": "// Update a candidate: PATCH /api/v2/hub/candidates/9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f\n// Node.js 18 or newer (global fetch, FormData, Blob), no packages. Save as sample.mjs and run: node sample.mjs\n// Set HUB_API_KEY (and HUB_BASE_URL for a sandbox) or replace the placeholders below.\n\nconst BASE_URL = (process.env.HUB_BASE_URL ?? 'https://hub.hbcompliance.co.uk').replace(/\\/$/, '');\nconst API_KEY = process.env.HUB_API_KEY ?? 'hbk_replace_with_your_api_key';\n\n/** The standard error body: { error, message, details, request_id }. */\nclass HubApiError extends Error {\n  constructor(status, body) {\n    super(body?.message ?? `HTTP ${status}`);\n    this.status = status;\n    this.code = body?.error;\n    this.details = body?.details;\n    this.requestId = body?.request_id;\n  }\n}\n\nlet tokens = null;\n\nasync function postJson(path, payload) {\n  const res = await fetch(`${BASE_URL}${path}`, {\n    method: 'POST',\n    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },\n    body: JSON.stringify(payload),\n  });\n  const body = await res.json().catch(() => null);\n  if (!res.ok) throw new HubApiError(res.status, body);\n  return body;\n}\n\nconst exchangeApiKey = async () => { tokens = await postJson('/api/v2/auth/token', { api_key: API_KEY }); };\n\n/** Sends a call with the bearer token; renews the token once on 401 invalid_token. */\nasync function hubFetch(path, init = {}, canRetry = true) {\n  if (!tokens) await exchangeApiKey();\n  const res = await fetch(`${BASE_URL}${path}`, {\n    ...init,\n    headers: { Accept: 'application/json', Authorization: `Bearer ${tokens.access_token}`, ...init.headers },\n  });\n  if (res.status === 401 && canRetry) {\n    const body = await res.clone().json().catch(() => null);\n    if (body?.error === 'invalid_token') {\n      try { tokens = await postJson('/api/v2/auth/refresh', { refresh_token: tokens.refresh_token }); } catch { await exchangeApiKey(); }\n      return hubFetch(path, init, false);\n    }\n  }\n  if (!res.ok) throw new HubApiError(res.status, await res.json().catch(() => null));\n  return res;\n}\n\ntry {\n  const payload = {\n    first_name: 'Jane',\n    last_name: 'Doe',\n    email: 'jane.doe@example.com',\n    phone: '07700 900123',\n    roles: ['Staff Nurse'],\n    specialties: ['Theatre'],\n    candidate_reference: 'STAFF-0042',\n    compliance_officer: 'Sam Patel',\n    is_active: true\n  };\n  const res = await hubFetch(`/api/v2/hub/candidates/9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });\n  console.log(await res.json());\n} catch (error) {\n  if (!(error instanceof HubApiError)) throw error;\n  console.error(`HTTP ${error.status} ${error.code}: ${error.message} (request_id ${error.requestId})`);\n  if (error.details) console.error(error.details);\n  process.exitCode = 1;\n}\n"
+                        "source": "// Update a candidate: PATCH /api/v2/hub/candidates/9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f\n// Node.js 18 or newer (global fetch, FormData, Blob), no packages. Save as sample.mjs and run: node sample.mjs\n// Set HUB_API_KEY (and HUB_BASE_URL for a sandbox) or replace the placeholders below.\n\nconst BASE_URL = (process.env.HUB_BASE_URL ?? 'https://hub.hbcompliance.co.uk').replace(/\\/$/, '');\nconst API_KEY = process.env.HUB_API_KEY ?? 'hbk_replace_with_your_api_key';\n\n/** The standard error body: { error, message, details, request_id }. */\nclass HubApiError extends Error {\n  constructor(status, body) {\n    super(body?.message ?? `HTTP ${status}`);\n    this.status = status;\n    this.code = body?.error;\n    this.details = body?.details;\n    this.requestId = body?.request_id;\n  }\n}\n\nlet tokens = null;\n\nasync function postJson(path, payload) {\n  const res = await fetch(`${BASE_URL}${path}`, {\n    method: 'POST',\n    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },\n    body: JSON.stringify(payload),\n  });\n  const body = await res.json().catch(() => null);\n  if (!res.ok) throw new HubApiError(res.status, body);\n  return body;\n}\n\nconst exchangeApiKey = async () => { tokens = await postJson('/api/v2/auth/token', { api_key: API_KEY }); };\n\n/** Sends a call with the bearer token; renews the token once on 401 invalid_token. */\nasync function hubFetch(path, init = {}, canRetry = true) {\n  if (!tokens) await exchangeApiKey();\n  const res = await fetch(`${BASE_URL}${path}`, {\n    ...init,\n    headers: { Accept: 'application/json', Authorization: `Bearer ${tokens.access_token}`, ...init.headers },\n  });\n  if (res.status === 401 && canRetry) {\n    const body = await res.clone().json().catch(() => null);\n    if (body?.error === 'invalid_token') {\n      try { tokens = await postJson('/api/v2/auth/refresh', { refresh_token: tokens.refresh_token }); } catch { await exchangeApiKey(); }\n      return hubFetch(path, init, false);\n    }\n  }\n  if (!res.ok) throw new HubApiError(res.status, await res.json().catch(() => null));\n  return res;\n}\n\ntry {\n  const payload = {\n    first_name: 'Jane',\n    last_name: 'Doe',\n    email: 'jane.doe@example.com',\n    phone: '07700 900123',\n    roles: ['Staff Nurse'],\n    specialties: ['Theatre'],\n    candidate_reference: 'STAFF-0042',\n    compliance_officer: 'Sam Patel',\n    is_active: true,\n    custom_fields: {\n      cost_code: 'AB12'\n    }\n  };\n  const res = await hubFetch(`/api/v2/hub/candidates/9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });\n  console.log(await res.json());\n} catch (error) {\n  if (!(error instanceof HubApiError)) throw error;\n  console.error(`HTTP ${error.status} ${error.code}: ${error.message} (request_id ${error.requestId})`);\n  if (error.details) console.error(error.details);\n  process.exitCode = 1;\n}\n"
                     },
                     {
                         "lang": "php",
                         "label": "PHP (curl)",
-                        "source": "<?php\n\n// Update a candidate: PATCH /api/v2/hub/candidates/9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f\n// Plain PHP 8.1 or newer with ext-curl and ext-json: no packages. Run: php sample.php\n// Set HUB_API_KEY (and HUB_BASE_URL for a sandbox) or replace the placeholders below.\n\n$baseUrl = rtrim(getenv('HUB_BASE_URL') ?: 'https://hub.hbcompliance.co.uk', '/');\n$apiKey = getenv('HUB_API_KEY') ?: 'hbk_replace_with_your_api_key';\n\n/**\n * One HTTP call with curl. Returns [status, raw body].\n *\n * @param  list<string>  $headers\n * @param  string|array<string, mixed>|null  $body  a JSON string, or an array with CURLFile values for multipart/form-data\n * @return array{0: int, 1: string}\n */\nfunction hubHttp(string $method, string $url, array $headers, string|array|null $body = null): array\n{\n    $curl = curl_init($url);\n    curl_setopt_array($curl, [\n        CURLOPT_CUSTOMREQUEST => $method,\n        CURLOPT_HTTPHEADER => $headers,\n        CURLOPT_RETURNTRANSFER => true,\n        CURLOPT_TIMEOUT => 60,\n    ]);\n\n    if ($body !== null) {\n        curl_setopt($curl, CURLOPT_POSTFIELDS, $body);\n    }\n\n    $raw = curl_exec($curl);\n\n    if ($raw === false) {\n        throw new RuntimeException('Network error: '.curl_error($curl));\n    }\n\n    return [curl_getinfo($curl, CURLINFO_RESPONSE_CODE), $raw];\n}\n\n/** Prints the standard error body {error, message, details, request_id} and stops. */\nfunction hubFail(int $status, string $raw): never\n{\n    $error = json_decode($raw, true);\n    fwrite(STDERR, sprintf(\"HTTP %d %s: %s (request_id %s)\\n\", $status, $error['error'] ?? 'error', $error['message'] ?? $raw, $error['request_id'] ?? '-'));\n\n    if (! empty($error['details'])) {\n        fwrite(STDERR, json_encode($error['details'], JSON_PRETTY_PRINT).\"\\n\");\n    }\n\n    exit(1);\n}\n\n/** The bearer token: exchanged on first use, renewed from the refresh token when asked (a new exchange if it is refused). */\nfunction hubToken(bool $renew = false): string\n{\n    global $baseUrl, $apiKey;\n    static $tokens = null;\n    $json = ['Accept: application/json', 'Content-Type: application/json'];\n\n    if ($renew && $tokens !== null) {\n        [$status, $raw] = hubHttp('POST', \"{$baseUrl}/api/v2/auth/refresh\", $json, json_encode(['refresh_token' => $tokens['refresh_token']]));\n        $tokens = $status === 200 ? json_decode($raw, true) : null;\n    }\n\n    if ($tokens === null) {\n        [$status, $raw] = hubHttp('POST', \"{$baseUrl}/api/v2/auth/token\", $json, json_encode(['api_key' => $apiKey]));\n\n        if ($status !== 200) {\n            hubFail($status, $raw);\n        }\n\n        $tokens = json_decode($raw, true);\n    }\n\n    return $tokens['access_token'];\n}\n\n/**\n * A call with the bearer token; renews the token once on 401 invalid_token. Returns [status, raw body].\n *\n * @param  list<string>  $headers\n * @param  string|array<string, mixed>|null  $body\n * @return array{0: int, 1: string}\n */\nfunction hubRequest(string $method, string $path, array $headers = [], string|array|null $body = null): array\n{\n    global $baseUrl;\n    $send = fn (string $token): array => hubHttp($method, $baseUrl.$path, ['Accept: application/json', 'Authorization: Bearer '.$token, ...$headers], $body);\n    [$status, $raw] = $send(hubToken());\n\n    if ($status === 401 && (json_decode($raw, true)['error'] ?? null) === 'invalid_token') {\n        [$status, $raw] = $send(hubToken(renew: true));\n    }\n\n    if ($status >= 400) {\n        hubFail($status, $raw);\n    }\n\n    return [$status, $raw];\n}\n\n$payload = [\n    'first_name' => 'Jane',\n    'last_name' => 'Doe',\n    'email' => 'jane.doe@example.com',\n    'phone' => '07700 900123',\n    'roles' => ['Staff Nurse'],\n    'specialties' => ['Theatre'],\n    'candidate_reference' => 'STAFF-0042',\n    'compliance_officer' => 'Sam Patel',\n    'is_active' => true,\n];\n\n[$status, $raw] = hubRequest('PATCH', '/api/v2/hub/candidates/9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f', ['Content-Type: application/json'], json_encode($payload, JSON_THROW_ON_ERROR));\n\necho json_encode(json_decode($raw, true), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), \"\\n\";\n"
+                        "source": "<?php\n\n// Update a candidate: PATCH /api/v2/hub/candidates/9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f\n// Plain PHP 8.1 or newer with ext-curl and ext-json: no packages. Run: php sample.php\n// Set HUB_API_KEY (and HUB_BASE_URL for a sandbox) or replace the placeholders below.\n\n$baseUrl = rtrim(getenv('HUB_BASE_URL') ?: 'https://hub.hbcompliance.co.uk', '/');\n$apiKey = getenv('HUB_API_KEY') ?: 'hbk_replace_with_your_api_key';\n\n/**\n * One HTTP call with curl. Returns [status, raw body].\n *\n * @param  list<string>  $headers\n * @param  string|array<string, mixed>|null  $body  a JSON string, or an array with CURLFile values for multipart/form-data\n * @return array{0: int, 1: string}\n */\nfunction hubHttp(string $method, string $url, array $headers, string|array|null $body = null): array\n{\n    $curl = curl_init($url);\n    curl_setopt_array($curl, [\n        CURLOPT_CUSTOMREQUEST => $method,\n        CURLOPT_HTTPHEADER => $headers,\n        CURLOPT_RETURNTRANSFER => true,\n        CURLOPT_TIMEOUT => 60,\n    ]);\n\n    if ($body !== null) {\n        curl_setopt($curl, CURLOPT_POSTFIELDS, $body);\n    }\n\n    $raw = curl_exec($curl);\n\n    if ($raw === false) {\n        throw new RuntimeException('Network error: '.curl_error($curl));\n    }\n\n    return [curl_getinfo($curl, CURLINFO_RESPONSE_CODE), $raw];\n}\n\n/** Prints the standard error body {error, message, details, request_id} and stops. */\nfunction hubFail(int $status, string $raw): never\n{\n    $error = json_decode($raw, true);\n    fwrite(STDERR, sprintf(\"HTTP %d %s: %s (request_id %s)\\n\", $status, $error['error'] ?? 'error', $error['message'] ?? $raw, $error['request_id'] ?? '-'));\n\n    if (! empty($error['details'])) {\n        fwrite(STDERR, json_encode($error['details'], JSON_PRETTY_PRINT).\"\\n\");\n    }\n\n    exit(1);\n}\n\n/** The bearer token: exchanged on first use, renewed from the refresh token when asked (a new exchange if it is refused). */\nfunction hubToken(bool $renew = false): string\n{\n    global $baseUrl, $apiKey;\n    static $tokens = null;\n    $json = ['Accept: application/json', 'Content-Type: application/json'];\n\n    if ($renew && $tokens !== null) {\n        [$status, $raw] = hubHttp('POST', \"{$baseUrl}/api/v2/auth/refresh\", $json, json_encode(['refresh_token' => $tokens['refresh_token']]));\n        $tokens = $status === 200 ? json_decode($raw, true) : null;\n    }\n\n    if ($tokens === null) {\n        [$status, $raw] = hubHttp('POST', \"{$baseUrl}/api/v2/auth/token\", $json, json_encode(['api_key' => $apiKey]));\n\n        if ($status !== 200) {\n            hubFail($status, $raw);\n        }\n\n        $tokens = json_decode($raw, true);\n    }\n\n    return $tokens['access_token'];\n}\n\n/**\n * A call with the bearer token; renews the token once on 401 invalid_token. Returns [status, raw body].\n *\n * @param  list<string>  $headers\n * @param  string|array<string, mixed>|null  $body\n * @return array{0: int, 1: string}\n */\nfunction hubRequest(string $method, string $path, array $headers = [], string|array|null $body = null): array\n{\n    global $baseUrl;\n    $send = fn (string $token): array => hubHttp($method, $baseUrl.$path, ['Accept: application/json', 'Authorization: Bearer '.$token, ...$headers], $body);\n    [$status, $raw] = $send(hubToken());\n\n    if ($status === 401 && (json_decode($raw, true)['error'] ?? null) === 'invalid_token') {\n        [$status, $raw] = $send(hubToken(renew: true));\n    }\n\n    if ($status >= 400) {\n        hubFail($status, $raw);\n    }\n\n    return [$status, $raw];\n}\n\n$payload = [\n    'first_name' => 'Jane',\n    'last_name' => 'Doe',\n    'email' => 'jane.doe@example.com',\n    'phone' => '07700 900123',\n    'roles' => ['Staff Nurse'],\n    'specialties' => ['Theatre'],\n    'candidate_reference' => 'STAFF-0042',\n    'compliance_officer' => 'Sam Patel',\n    'is_active' => true,\n    'custom_fields' => [\n        'cost_code' => 'AB12',\n    ],\n];\n\n[$status, $raw] = hubRequest('PATCH', '/api/v2/hub/candidates/9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f', ['Content-Type: application/json'], json_encode($payload, JSON_THROW_ON_ERROR));\n\necho json_encode(json_decode($raw, true), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), \"\\n\";\n"
                     },
                     {
                         "lang": "python",
                         "label": "Python (requests)",
-                        "source": "\"\"\"Update a candidate: PATCH /api/v2/hub/candidates/9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f\n\nPython 3.9 or newer with requests (pip install requests). Run: python sample.py\nSet HUB_API_KEY (and HUB_BASE_URL for a sandbox) or replace the placeholders below.\n\"\"\"\nimport os\nimport sys\n\nimport requests\n\nBASE_URL = os.environ.get(\"HUB_BASE_URL\", \"https://hub.hbcompliance.co.uk\").rstrip(\"/\")\nAPI_KEY = os.environ.get(\"HUB_API_KEY\", \"hbk_replace_with_your_api_key\")\n\n\nclass HubApiError(Exception):\n    \"\"\"The standard error body: {error, message, details, request_id}.\"\"\"\n\n    def __init__(self, status, body):\n        body = body if isinstance(body, dict) else {}\n        super().__init__(body.get(\"message\", f\"HTTP {status}\"))\n        self.status = status\n        self.code = body.get(\"error\")\n        self.details = body.get(\"details\")\n        self.request_id = body.get(\"request_id\")\n\n\ndef body_of(response):\n    try:\n        return response.json()\n    except ValueError:\n        return None\n\n\nclass HubClient:\n    \"\"\"Exchanges the API key for a bearer token on first use and renews it once on 401 invalid_token.\"\"\"\n\n    def __init__(self):\n        self.session = requests.Session()\n        self.session.headers[\"Accept\"] = \"application/json\"\n        self.tokens = None\n\n    def _post_json(self, path, payload):\n        response = self.session.post(f\"{BASE_URL}{path}\", json=payload, timeout=30)\n\n        if not response.ok:\n            raise HubApiError(response.status_code, body_of(response))\n\n        self.tokens = response.json()\n\n    def exchange_api_key(self):\n        self._post_json(\"/api/v2/auth/token\", {\"api_key\": API_KEY})\n\n    def refresh(self):\n        try:\n            self._post_json(\"/api/v2/auth/refresh\", {\"refresh_token\": self.tokens[\"refresh_token\"]})\n        except HubApiError:\n            self.exchange_api_key()\n\n    def request(self, method, path, **kwargs):\n        if self.tokens is None:\n            self.exchange_api_key()\n\n        extra_headers = kwargs.pop(\"headers\", {})\n\n        for attempt in (1, 2):\n            headers = {\"Authorization\": f\"Bearer {self.tokens['access_token']}\", **extra_headers}\n            response = self.session.request(method, f\"{BASE_URL}{path}\", headers=headers, timeout=60, **kwargs)\n            body = body_of(response) if response.status_code == 401 else None\n\n            if attempt == 1 and isinstance(body, dict) and body.get(\"error\") == \"invalid_token\":\n                self.refresh()\n                continue\n\n            break\n\n        if not response.ok:\n            raise HubApiError(response.status_code, body_of(response))\n\n        return response\n\n\nclient = HubClient()\n\npayload = {\n    \"first_name\": \"Jane\",\n    \"last_name\": \"Doe\",\n    \"email\": \"jane.doe@example.com\",\n    \"phone\": \"07700 900123\",\n    \"roles\": [\"Staff Nurse\"],\n    \"specialties\": [\"Theatre\"],\n    \"candidate_reference\": \"STAFF-0042\",\n    \"compliance_officer\": \"Sam Patel\",\n    \"is_active\": True,\n}\n\ntry:\n    response = client.request(\"PATCH\", \"/api/v2/hub/candidates/9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f\", json=payload)\n    print(response.json())\nexcept HubApiError as error:\n    print(f\"HTTP {error.status} {error.code}: {error} (request_id {error.request_id})\", file=sys.stderr)\n\n    if error.details:\n        print(error.details, file=sys.stderr)\n\n    sys.exit(1)\n"
+                        "source": "\"\"\"Update a candidate: PATCH /api/v2/hub/candidates/9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f\n\nPython 3.9 or newer with requests (pip install requests). Run: python sample.py\nSet HUB_API_KEY (and HUB_BASE_URL for a sandbox) or replace the placeholders below.\n\"\"\"\nimport os\nimport sys\n\nimport requests\n\nBASE_URL = os.environ.get(\"HUB_BASE_URL\", \"https://hub.hbcompliance.co.uk\").rstrip(\"/\")\nAPI_KEY = os.environ.get(\"HUB_API_KEY\", \"hbk_replace_with_your_api_key\")\n\n\nclass HubApiError(Exception):\n    \"\"\"The standard error body: {error, message, details, request_id}.\"\"\"\n\n    def __init__(self, status, body):\n        body = body if isinstance(body, dict) else {}\n        super().__init__(body.get(\"message\", f\"HTTP {status}\"))\n        self.status = status\n        self.code = body.get(\"error\")\n        self.details = body.get(\"details\")\n        self.request_id = body.get(\"request_id\")\n\n\ndef body_of(response):\n    try:\n        return response.json()\n    except ValueError:\n        return None\n\n\nclass HubClient:\n    \"\"\"Exchanges the API key for a bearer token on first use and renews it once on 401 invalid_token.\"\"\"\n\n    def __init__(self):\n        self.session = requests.Session()\n        self.session.headers[\"Accept\"] = \"application/json\"\n        self.tokens = None\n\n    def _post_json(self, path, payload):\n        response = self.session.post(f\"{BASE_URL}{path}\", json=payload, timeout=30)\n\n        if not response.ok:\n            raise HubApiError(response.status_code, body_of(response))\n\n        self.tokens = response.json()\n\n    def exchange_api_key(self):\n        self._post_json(\"/api/v2/auth/token\", {\"api_key\": API_KEY})\n\n    def refresh(self):\n        try:\n            self._post_json(\"/api/v2/auth/refresh\", {\"refresh_token\": self.tokens[\"refresh_token\"]})\n        except HubApiError:\n            self.exchange_api_key()\n\n    def request(self, method, path, **kwargs):\n        if self.tokens is None:\n            self.exchange_api_key()\n\n        extra_headers = kwargs.pop(\"headers\", {})\n\n        for attempt in (1, 2):\n            headers = {\"Authorization\": f\"Bearer {self.tokens['access_token']}\", **extra_headers}\n            response = self.session.request(method, f\"{BASE_URL}{path}\", headers=headers, timeout=60, **kwargs)\n            body = body_of(response) if response.status_code == 401 else None\n\n            if attempt == 1 and isinstance(body, dict) and body.get(\"error\") == \"invalid_token\":\n                self.refresh()\n                continue\n\n            break\n\n        if not response.ok:\n            raise HubApiError(response.status_code, body_of(response))\n\n        return response\n\n\nclient = HubClient()\n\npayload = {\n    \"first_name\": \"Jane\",\n    \"last_name\": \"Doe\",\n    \"email\": \"jane.doe@example.com\",\n    \"phone\": \"07700 900123\",\n    \"roles\": [\"Staff Nurse\"],\n    \"specialties\": [\"Theatre\"],\n    \"candidate_reference\": \"STAFF-0042\",\n    \"compliance_officer\": \"Sam Patel\",\n    \"is_active\": True,\n    \"custom_fields\": {\n        \"cost_code\": \"AB12\",\n    },\n}\n\ntry:\n    response = client.request(\"PATCH\", \"/api/v2/hub/candidates/9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f\", json=payload)\n    print(response.json())\nexcept HubApiError as error:\n    print(f\"HTTP {error.status} {error.code}: {error} (request_id {error.request_id})\", file=sys.stderr)\n\n    if error.details:\n        print(error.details, file=sys.stderr)\n\n    sys.exit(1)\n"
+                    }
+                ]
+            }
+        },
+        "/api/v2/hub/custom-fields": {
+            "get": {
+                "operationId": "hub.custom-fields.list",
+                "summary": "List candidate custom fields",
+                "description": "Lists the custom fields the client defined for its candidates, in the order Hub shows them: the `key` to use in a candidate's `custom_fields`, the label, the type, whether Hub requires it, and the allowed values of a choice field. Active fields are listed whichever Hub portals show them; a field that was switched off, or whose section was, is not listed. A client with no custom fields gets an empty list.\n\nUse it before writing `custom_fields` on `POST` or `PATCH /hub/candidates`, and to label the values you read. Fields are created and changed in Hub (Settings, Custom fields), not through the API. The list is paged with `page` and `per_page` (1 to 100, default 25) and cannot be sorted. The key needs the scope `hub:candidates:read`. Read only: nothing is changed, sent or charged. Errors: `422 validation_failed` for a bad paging value or a `sort`; the standard `401`, `403` and `429` of every call.",
+                "tags": [
+                    "Hub (core)"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "x-required-scope": "hub:candidates:read",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "description": "The page to return, starting at 1. A page beyond the last returns an empty `data` with the real `total`.",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100000000,
+                            "default": 1
+                        },
+                        "example": 1
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "description": "Rows per page, 1 to 100. Default 25. A value outside the range is a 422, never clamped.",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 25
+                        },
+                        "example": 25
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "One page of results in the standard list envelope: `data`, `meta` and `links`.",
+                        "headers": {
+                            "X-Request-Id": {
+                                "$ref": "#/components/headers/XRequestId"
+                            },
+                            "X-RateLimit-Limit": {
+                                "$ref": "#/components/headers/XRateLimitLimit"
+                            },
+                            "X-RateLimit-Remaining": {
+                                "$ref": "#/components/headers/XRateLimitRemaining"
+                            },
+                            "X-RateLimit-Reset": {
+                                "$ref": "#/components/headers/XRateLimitReset"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "description": "The rows of this page.",
+                                            "items": {
+                                                "$ref": "#/components/schemas/HubCustomField"
+                                            }
+                                        },
+                                        "meta": {
+                                            "$ref": "#/components/schemas/PaginationMeta"
+                                        },
+                                        "links": {
+                                            "$ref": "#/components/schemas/PaginationLinks"
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta",
+                                        "links"
+                                    ]
+                                },
+                                "example": {
+                                    "data": [
+                                        {
+                                            "key": "training_paid_by",
+                                            "label": "Training paid by",
+                                            "type": "radio",
+                                            "required": false,
+                                            "help": "Who pays for the training",
+                                            "options": [
+                                                {
+                                                    "value": "agency",
+                                                    "label": "Agency"
+                                                }
+                                            ],
+                                            "section": "Employment",
+                                            "portals": [
+                                                "hub",
+                                                "online-training"
+                                            ]
+                                        }
+                                    ],
+                                    "meta": {
+                                        "page": 1,
+                                        "per_page": 25,
+                                        "total": 130,
+                                        "last_page": 6,
+                                        "from": 1,
+                                        "to": 25
+                                    },
+                                    "links": {
+                                        "first": "https://hub.hbcompliance.co.uk/api/v2/hub/candidates?page=1",
+                                        "last": "https://hub.hbcompliance.co.uk/api/v2/hub/candidates?page=6",
+                                        "prev": null,
+                                        "next": "https://hub.hbcompliance.co.uk/api/v2/hub/candidates?page=2"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/ServiceUnavailable"
+                    }
+                },
+                "x-codeSamples": [
+                    {
+                        "lang": "shell",
+                        "label": "cURL",
+                        "source": "#!/usr/bin/env sh\n# List candidate custom fields: GET /api/v2/hub/custom-fields\n# Needs curl and jq. Set HUB_API_KEY (and HUB_BASE_URL for a sandbox) or replace the placeholders below.\nset -eu\n\nBASE_URL=\"${HUB_BASE_URL:-https://hub.hbcompliance.co.uk}\"\nAPI_KEY=\"${HUB_API_KEY:-hbk_replace_with_your_api_key}\"\n\n# 1. Exchange the API key for a bearer token. It lasts 60 minutes: keep it and reuse it.\nSTATUS=$(curl -sS -o token.json -w '%{http_code}' -X POST \"$BASE_URL/api/v2/auth/token\" \\\n  -H \"Accept: application/json\" -H \"Content-Type: application/json\" \\\n  -d \"{\\\"api_key\\\": \\\"$API_KEY\\\"}\")\nif [ \"$STATUS\" -ge 400 ]; then\n  echo \"HTTP $STATUS: $(jq -r '[.error, .message, .request_id] | join(\" | \")' token.json)\" >&2\n  exit 1\nfi\nACCESS_TOKEN=$(jq -r '.access_token' token.json)\n\n# 2. List candidate custom fields.\nSTATUS=$(curl -sS -o response.json -w '%{http_code}' -X GET \"$BASE_URL/api/v2/hub/custom-fields?page=1&per_page=25\" \\\n  -H \"Authorization: Bearer $ACCESS_TOKEN\" \\\n  -H \"Accept: application/json\")\nif [ \"$STATUS\" -ge 400 ]; then\n  echo \"HTTP $STATUS: $(jq -r '[.error, .message, .request_id] | join(\" | \")' response.json)\" >&2\n  jq '.details // empty' response.json >&2\n  exit 1\nfi\njq . response.json\n"
+                    },
+                    {
+                        "lang": "javascript",
+                        "label": "JavaScript (Node.js 18+)",
+                        "source": "// List candidate custom fields: GET /api/v2/hub/custom-fields\n// Node.js 18 or newer (global fetch, FormData, Blob), no packages. Save as sample.mjs and run: node sample.mjs\n// Set HUB_API_KEY (and HUB_BASE_URL for a sandbox) or replace the placeholders below.\n\nconst BASE_URL = (process.env.HUB_BASE_URL ?? 'https://hub.hbcompliance.co.uk').replace(/\\/$/, '');\nconst API_KEY = process.env.HUB_API_KEY ?? 'hbk_replace_with_your_api_key';\n\n/** The standard error body: { error, message, details, request_id }. */\nclass HubApiError extends Error {\n  constructor(status, body) {\n    super(body?.message ?? `HTTP ${status}`);\n    this.status = status;\n    this.code = body?.error;\n    this.details = body?.details;\n    this.requestId = body?.request_id;\n  }\n}\n\nlet tokens = null;\n\nasync function postJson(path, payload) {\n  const res = await fetch(`${BASE_URL}${path}`, {\n    method: 'POST',\n    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },\n    body: JSON.stringify(payload),\n  });\n  const body = await res.json().catch(() => null);\n  if (!res.ok) throw new HubApiError(res.status, body);\n  return body;\n}\n\nconst exchangeApiKey = async () => { tokens = await postJson('/api/v2/auth/token', { api_key: API_KEY }); };\n\n/** Sends a call with the bearer token; renews the token once on 401 invalid_token. */\nasync function hubFetch(path, init = {}, canRetry = true) {\n  if (!tokens) await exchangeApiKey();\n  const res = await fetch(`${BASE_URL}${path}`, {\n    ...init,\n    headers: { Accept: 'application/json', Authorization: `Bearer ${tokens.access_token}`, ...init.headers },\n  });\n  if (res.status === 401 && canRetry) {\n    const body = await res.clone().json().catch(() => null);\n    if (body?.error === 'invalid_token') {\n      try { tokens = await postJson('/api/v2/auth/refresh', { refresh_token: tokens.refresh_token }); } catch { await exchangeApiKey(); }\n      return hubFetch(path, init, false);\n    }\n  }\n  if (!res.ok) throw new HubApiError(res.status, await res.json().catch(() => null));\n  return res;\n}\n\ntry {\n  const query = new URLSearchParams([\n    ['page', '1'],\n    ['per_page', '25'],\n  ]);\n  const res = await hubFetch(`/api/v2/hub/custom-fields?${query}`, { method: 'GET' });\n  console.log(await res.json());\n} catch (error) {\n  if (!(error instanceof HubApiError)) throw error;\n  console.error(`HTTP ${error.status} ${error.code}: ${error.message} (request_id ${error.requestId})`);\n  if (error.details) console.error(error.details);\n  process.exitCode = 1;\n}\n"
+                    },
+                    {
+                        "lang": "php",
+                        "label": "PHP (curl)",
+                        "source": "<?php\n\n// List candidate custom fields: GET /api/v2/hub/custom-fields\n// Plain PHP 8.1 or newer with ext-curl and ext-json: no packages. Run: php sample.php\n// Set HUB_API_KEY (and HUB_BASE_URL for a sandbox) or replace the placeholders below.\n\n$baseUrl = rtrim(getenv('HUB_BASE_URL') ?: 'https://hub.hbcompliance.co.uk', '/');\n$apiKey = getenv('HUB_API_KEY') ?: 'hbk_replace_with_your_api_key';\n\n/**\n * One HTTP call with curl. Returns [status, raw body].\n *\n * @param  list<string>  $headers\n * @param  string|array<string, mixed>|null  $body  a JSON string, or an array with CURLFile values for multipart/form-data\n * @return array{0: int, 1: string}\n */\nfunction hubHttp(string $method, string $url, array $headers, string|array|null $body = null): array\n{\n    $curl = curl_init($url);\n    curl_setopt_array($curl, [\n        CURLOPT_CUSTOMREQUEST => $method,\n        CURLOPT_HTTPHEADER => $headers,\n        CURLOPT_RETURNTRANSFER => true,\n        CURLOPT_TIMEOUT => 60,\n    ]);\n\n    if ($body !== null) {\n        curl_setopt($curl, CURLOPT_POSTFIELDS, $body);\n    }\n\n    $raw = curl_exec($curl);\n\n    if ($raw === false) {\n        throw new RuntimeException('Network error: '.curl_error($curl));\n    }\n\n    return [curl_getinfo($curl, CURLINFO_RESPONSE_CODE), $raw];\n}\n\n/** Prints the standard error body {error, message, details, request_id} and stops. */\nfunction hubFail(int $status, string $raw): never\n{\n    $error = json_decode($raw, true);\n    fwrite(STDERR, sprintf(\"HTTP %d %s: %s (request_id %s)\\n\", $status, $error['error'] ?? 'error', $error['message'] ?? $raw, $error['request_id'] ?? '-'));\n\n    if (! empty($error['details'])) {\n        fwrite(STDERR, json_encode($error['details'], JSON_PRETTY_PRINT).\"\\n\");\n    }\n\n    exit(1);\n}\n\n/** The bearer token: exchanged on first use, renewed from the refresh token when asked (a new exchange if it is refused). */\nfunction hubToken(bool $renew = false): string\n{\n    global $baseUrl, $apiKey;\n    static $tokens = null;\n    $json = ['Accept: application/json', 'Content-Type: application/json'];\n\n    if ($renew && $tokens !== null) {\n        [$status, $raw] = hubHttp('POST', \"{$baseUrl}/api/v2/auth/refresh\", $json, json_encode(['refresh_token' => $tokens['refresh_token']]));\n        $tokens = $status === 200 ? json_decode($raw, true) : null;\n    }\n\n    if ($tokens === null) {\n        [$status, $raw] = hubHttp('POST', \"{$baseUrl}/api/v2/auth/token\", $json, json_encode(['api_key' => $apiKey]));\n\n        if ($status !== 200) {\n            hubFail($status, $raw);\n        }\n\n        $tokens = json_decode($raw, true);\n    }\n\n    return $tokens['access_token'];\n}\n\n/**\n * A call with the bearer token; renews the token once on 401 invalid_token. Returns [status, raw body].\n *\n * @param  list<string>  $headers\n * @param  string|array<string, mixed>|null  $body\n * @return array{0: int, 1: string}\n */\nfunction hubRequest(string $method, string $path, array $headers = [], string|array|null $body = null): array\n{\n    global $baseUrl;\n    $send = fn (string $token): array => hubHttp($method, $baseUrl.$path, ['Accept: application/json', 'Authorization: Bearer '.$token, ...$headers], $body);\n    [$status, $raw] = $send(hubToken());\n\n    if ($status === 401 && (json_decode($raw, true)['error'] ?? null) === 'invalid_token') {\n        [$status, $raw] = $send(hubToken(renew: true));\n    }\n\n    if ($status >= 400) {\n        hubFail($status, $raw);\n    }\n\n    return [$status, $raw];\n}\n\n$query = http_build_query([\n    'page' => '1',\n    'per_page' => '25',\n]);\n\n[$status, $raw] = hubRequest('GET', '/api/v2/hub/custom-fields'.'?'.$query);\n\necho json_encode(json_decode($raw, true), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), \"\\n\";\n"
+                    },
+                    {
+                        "lang": "python",
+                        "label": "Python (requests)",
+                        "source": "\"\"\"List candidate custom fields: GET /api/v2/hub/custom-fields\n\nPython 3.9 or newer with requests (pip install requests). Run: python sample.py\nSet HUB_API_KEY (and HUB_BASE_URL for a sandbox) or replace the placeholders below.\n\"\"\"\nimport os\nimport sys\n\nimport requests\n\nBASE_URL = os.environ.get(\"HUB_BASE_URL\", \"https://hub.hbcompliance.co.uk\").rstrip(\"/\")\nAPI_KEY = os.environ.get(\"HUB_API_KEY\", \"hbk_replace_with_your_api_key\")\n\n\nclass HubApiError(Exception):\n    \"\"\"The standard error body: {error, message, details, request_id}.\"\"\"\n\n    def __init__(self, status, body):\n        body = body if isinstance(body, dict) else {}\n        super().__init__(body.get(\"message\", f\"HTTP {status}\"))\n        self.status = status\n        self.code = body.get(\"error\")\n        self.details = body.get(\"details\")\n        self.request_id = body.get(\"request_id\")\n\n\ndef body_of(response):\n    try:\n        return response.json()\n    except ValueError:\n        return None\n\n\nclass HubClient:\n    \"\"\"Exchanges the API key for a bearer token on first use and renews it once on 401 invalid_token.\"\"\"\n\n    def __init__(self):\n        self.session = requests.Session()\n        self.session.headers[\"Accept\"] = \"application/json\"\n        self.tokens = None\n\n    def _post_json(self, path, payload):\n        response = self.session.post(f\"{BASE_URL}{path}\", json=payload, timeout=30)\n\n        if not response.ok:\n            raise HubApiError(response.status_code, body_of(response))\n\n        self.tokens = response.json()\n\n    def exchange_api_key(self):\n        self._post_json(\"/api/v2/auth/token\", {\"api_key\": API_KEY})\n\n    def refresh(self):\n        try:\n            self._post_json(\"/api/v2/auth/refresh\", {\"refresh_token\": self.tokens[\"refresh_token\"]})\n        except HubApiError:\n            self.exchange_api_key()\n\n    def request(self, method, path, **kwargs):\n        if self.tokens is None:\n            self.exchange_api_key()\n\n        extra_headers = kwargs.pop(\"headers\", {})\n\n        for attempt in (1, 2):\n            headers = {\"Authorization\": f\"Bearer {self.tokens['access_token']}\", **extra_headers}\n            response = self.session.request(method, f\"{BASE_URL}{path}\", headers=headers, timeout=60, **kwargs)\n            body = body_of(response) if response.status_code == 401 else None\n\n            if attempt == 1 and isinstance(body, dict) and body.get(\"error\") == \"invalid_token\":\n                self.refresh()\n                continue\n\n            break\n\n        if not response.ok:\n            raise HubApiError(response.status_code, body_of(response))\n\n        return response\n\n\nclient = HubClient()\n\nparams = [\n    (\"page\", \"1\"),\n    (\"per_page\", \"25\"),\n]\n\ntry:\n    response = client.request(\"GET\", \"/api/v2/hub/custom-fields\", params=params)\n    print(response.json())\nexcept HubApiError as error:\n    print(f\"HTTP {error.status} {error.code}: {error} (request_id {error.request_id})\", file=sys.stderr)\n\n    if error.details:\n        print(error.details, file=sys.stderr)\n\n    sys.exit(1)\n"
                     }
                 ]
             }
@@ -45639,7 +45898,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "The client's own reference for the candidate (the Candidate reference field of the Hub form).",
+                        "description": "The client's own reference for the candidate (the Candidate reference field of the Hub form). It is the same value as `client_record_id` on the Online Training record (`client_record_ref` in the old API): a change on either side updates the other.",
                         "examples": [
                             "STAFF-0042"
                         ]
@@ -45649,10 +45908,45 @@
                             "string",
                             "null"
                         ],
-                        "description": "The name of the client's compliance officer for this candidate.",
+                        "description": "The name of the client's compliance officer for this candidate. It is the same value as the consultant name on the Online Training record (`consultant_name` in the old API): a change on either side updates the other, and the Online Training record keeps the first 100 characters.",
                         "examples": [
                             "Sam Patel"
                         ]
+                    },
+                    "custom_fields": {
+                        "type": "object",
+                        "description": "The client's own candidate fields, keyed by field `key` (`GET /hub/custom-fields` describes each one). Every active field is there: `null` (`[]` for a multi select) when the candidate has no value. An empty object when the client has no custom fields. Numbers are numbers, yes/no fields are true or false, dates are `YYYY-MM-DD`.",
+                        "examples": [
+                            {
+                                "cost_code": "AB12",
+                                "start_date": null
+                            }
+                        ],
+                        "additionalProperties": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "integer"
+                                },
+                                {
+                                    "type": "number"
+                                },
+                                {
+                                    "type": "boolean"
+                                },
+                                {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
                     },
                     "is_active": {
                         "type": "boolean",
@@ -45733,6 +46027,7 @@
                     "specialties",
                     "candidate_reference",
                     "compliance_officer",
+                    "custom_fields",
                     "is_active",
                     "compliance_status",
                     "next_expiry_date",
@@ -45834,7 +46129,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "The client's own reference for the candidate (the Candidate reference field of the Hub form).",
+                        "description": "The client's own reference for the candidate (the Candidate reference field of the Hub form). It is the same value as `client_record_id` on the Online Training record (`client_record_ref` in the old API): a change on either side updates the other.",
                         "examples": [
                             "STAFF-0042"
                         ]
@@ -45844,10 +46139,45 @@
                             "string",
                             "null"
                         ],
-                        "description": "The name of the client's compliance officer for this candidate.",
+                        "description": "The name of the client's compliance officer for this candidate. It is the same value as the consultant name on the Online Training record (`consultant_name` in the old API): a change on either side updates the other, and the Online Training record keeps the first 100 characters.",
                         "examples": [
                             "Sam Patel"
                         ]
+                    },
+                    "custom_fields": {
+                        "type": "object",
+                        "description": "The client's own candidate fields, keyed by field `key` (`GET /hub/custom-fields` describes each one). Every active field is there: `null` (`[]` for a multi select) when the candidate has no value. An empty object when the client has no custom fields. Numbers are numbers, yes/no fields are true or false, dates are `YYYY-MM-DD`.",
+                        "examples": [
+                            {
+                                "cost_code": "AB12",
+                                "start_date": null
+                            }
+                        ],
+                        "additionalProperties": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "integer"
+                                },
+                                {
+                                    "type": "number"
+                                },
+                                {
+                                    "type": "boolean"
+                                },
+                                {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
                     },
                     "is_active": {
                         "type": "boolean",
@@ -46050,6 +46380,7 @@
                     "specialties",
                     "candidate_reference",
                     "compliance_officer",
+                    "custom_fields",
                     "is_active",
                     "compliance_status",
                     "next_expiry_date",
@@ -46061,6 +46392,124 @@
                     "services"
                 ],
                 "title": "HubCandidateDetail"
+            },
+            "HubCustomField": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "description": "The name of the field in a candidate's `custom_fields`. It is unique within the client and never changes.",
+                        "examples": [
+                            "training_paid_by"
+                        ]
+                    },
+                    "label": {
+                        "type": "string",
+                        "description": "The label Hub shows for the field.",
+                        "examples": [
+                            "Training paid by"
+                        ]
+                    },
+                    "type": {
+                        "type": "string",
+                        "description": "What the value is. `text`, `textarea` (up to 5000 characters; the other text types up to 255), `email`, `phone` and `url` are strings; `number` is a whole number; `decimal` is a number; `yes_no` is true or false; `date` is `YYYY-MM-DD`; `select` and `radio` are one of the `options` values; `multi_select` is a list of them.",
+                        "enum": [
+                            "text",
+                            "textarea",
+                            "number",
+                            "decimal",
+                            "date",
+                            "yes_no",
+                            "select",
+                            "multi_select",
+                            "radio",
+                            "email",
+                            "phone",
+                            "url"
+                        ],
+                        "examples": [
+                            "radio"
+                        ]
+                    },
+                    "required": {
+                        "type": "boolean",
+                        "description": "True when Hub's own screens require a value. A call that leaves the field out is still accepted; a call that sends it empty is refused.",
+                        "examples": [
+                            false
+                        ]
+                    },
+                    "help": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The help text shown under the field, or null.",
+                        "examples": [
+                            "Who pays for the training"
+                        ]
+                    },
+                    "options": {
+                        "type": "array",
+                        "description": "The allowed values of a `select`, `radio` or `multi_select` field; empty for the other types.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "value": {
+                                    "type": "string",
+                                    "description": "The value to send and the value returned.",
+                                    "examples": [
+                                        "agency"
+                                    ]
+                                },
+                                "label": {
+                                    "type": "string",
+                                    "description": "The label Hub shows for the choice.",
+                                    "examples": [
+                                        "Agency"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "value",
+                                "label"
+                            ]
+                        }
+                    },
+                    "section": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The name of the section the field is grouped under, or null.",
+                        "examples": [
+                            "Employment"
+                        ]
+                    },
+                    "portals": {
+                        "type": "array",
+                        "description": "The Hub portals that show the field.",
+                        "examples": [
+                            [
+                                "hub",
+                                "online-training"
+                            ]
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "key",
+                    "label",
+                    "type",
+                    "required",
+                    "help",
+                    "options",
+                    "section",
+                    "portals"
+                ],
+                "title": "HubCustomField"
             },
             "OhAlert": {
                 "type": "object",
@@ -49366,7 +49815,7 @@
                                     "string",
                                     "null"
                                 ],
-                                "description": "The client's own reference for the candidate.",
+                                "description": "The client's own reference for the candidate, the same value as `candidate_reference` in the Hub core API.",
                                 "examples": [
                                     "STAFF-0042"
                                 ]
@@ -49559,7 +50008,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "The client's own reference for the candidate.",
+                        "description": "The client's own reference for the candidate, the same value as `candidate_reference` in the Hub core API.",
                         "examples": [
                             "STAFF-0042"
                         ]
@@ -49743,7 +50192,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "The client's own reference for the candidate.",
+                        "description": "The client's own reference for the candidate, the same value as `candidate_reference` in the Hub core API.",
                         "examples": [
                             "STAFF-0042"
                         ]

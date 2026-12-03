@@ -56,6 +56,8 @@ The Healthier Business APIs used to be separate for each service: *Virtual BLS A
    | Candidate, OH and training requests (HB Portal APIs V1) | Hub (core), Occupational Health, Online Training | `/hub/candidates`, `/occupational-health/requests`, `/online-training/candidates` |
    | Webhook Endpoints, Webhook Events | Account | Create a webhook endpoint, `/webhooks/events` |
 
+   Fields only your account has (a brand, a cost code, the old `PUT /candidates/{id}/custom-fields`) are `custom_fields` on `/hub/candidates`: the fields your account has defined in the Hub, keyed by `key`; `GET /hub/custom-fields` lists them. Only the keys you send are checked and written.
+
 5. **Replace your webhook receivers**
 
    Register **one** v2 endpoint for all the events you need, and verify `X-Hub-Signature` as described in [Webhooks](hb://guides/portal-webhooks). Run the old and the new receiver side by side until you trust the new one; deduplicate on `event_id`.

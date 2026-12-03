@@ -19,6 +19,7 @@ const saveArgs = z.object({
   specialties: z.array(z.string()).max(10).optional(),
   candidate_reference: z.string().max(100).optional(),
   compliance_officer: z.string().max(150).optional(),
+  custom_fields: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.array(z.string()), z.null()])).optional(),
   is_active: z.boolean().optional(),
   allow_duplicate: z.boolean().optional(),
   ...writeBase,
@@ -26,11 +27,20 @@ const saveArgs = z.object({
 
 const fieldsOf = (a: z.infer<typeof saveArgs>): Record<string, unknown> => Object.fromEntries(FIELDS.filter((f) => a[f] !== undefined).map((f) => [f, a[f]]));
 
+/** An empty answer, however it is written: the Hub reads "" and null as clearing, and shows an empty multi select as []. */
+const blank = (v: unknown): unknown => (v === '' || v === undefined || (Array.isArray(v) && v.length === 0) ? null : v);
+
+/** The custom field answers that differ from the candidate's values; only these are sent. */
+const customChanges = (wanted: z.infer<typeof saveArgs>['custom_fields'], current: Json | undefined): { key: string; from: unknown; to: unknown }[] =>
+  Object.entries(wanted ?? {})
+    .filter(([key, to]) => !same(blank(current?.[key]), blank(to)))
+    .map(([key, to]) => ({ key, from: current?.[key] ?? null, to }));
+
 export const saveCandidateTool = writeTask({
   name: 'hb_save_candidate',
   title: 'Create or update a candidate',
   description:
-    'Create a new candidate, or update an existing one (pass candidate_ref), in two calls. Creating first searches for an existing candidate with the same email or name and REFUSES to create a duplicate unless allow_duplicate=true. Updating shows a field-by-field before and after in the plan. CALL 1 sends nothing; CALL 2 needs the confirmation_token from call 1 (in a sandbox confirm=true also works). Creating emails the candidate an activation link unless is_active is false (a real person on live). Uses hub.candidates.list, .show, .create and .update (create takes an idempotency key).',
+    'Create a new candidate, or update an existing one (pass candidate_ref), in two calls. Creating first searches for an existing candidate with the same email or name and REFUSES to create a duplicate unless allow_duplicate=true. Updating shows a field-by-field before and after in the plan. custom_fields holds the client\'s own candidate fields (their keys come from hub.custom-fields.list); only the keys given are changed. CALL 1 sends nothing; CALL 2 needs the confirmation_token from call 1 (in a sandbox confirm=true also works). Creating emails the candidate an activation link unless is_active is false (a real person on live). Uses hub.candidates.list, .show, .create and .update (create takes an idempotency key).',
   properties: {
     candidate_ref: { type: 'string', description: 'Update this candidate. Omit to create.' },
     first_name: { type: 'string' },
@@ -41,6 +51,7 @@ export const saveCandidateTool = writeTask({
     specialties: { type: 'array', items: { type: 'string' }, description: 'Up to 10.' },
     candidate_reference: { type: 'string', description: "The client's own reference for the person." },
     compliance_officer: { type: 'string' },
+    custom_fields: { type: 'object', additionalProperties: true, description: "The client's own candidate fields as {key: value}; keys, types and choices come from hub.custom-fields.list. Only the keys given change; null clears one (not a required one)." },
     is_active: { type: 'boolean', description: 'false creates the candidate without sending an activation email.' },
     allow_duplicate: { type: 'boolean', description: 'Create even though a candidate with the same email or name exists (the Hub still refuses a repeated email).' },
   },
@@ -57,16 +68,20 @@ export const saveCandidateTool = writeTask({
       if (!show.ok) return { lines: [], problems: [`the candidate could not be read (${why(show)}).`] };
       const cur = show.data ?? {};
       const diff = Object.entries(wanted).filter(([k, v]) => !same(cur[k], v));
+      const custom = customChanges(args.custom_fields, cur.custom_fields);
       const lines = [`Update ${cur.name ?? r}:`];
       for (const [k, v] of diff) lines.push(`  - ${k}: ${JSON.stringify(cur[k] ?? null)} -> ${JSON.stringify(v)}`);
+      for (const f of custom) lines.push(`  - custom_fields.${f.key}: ${JSON.stringify(f.from)} -> ${JSON.stringify(f.to)}`);
       const unchanged = Object.keys(wanted).filter((k) => same(cur[k], wanted[k]));
       if (unchanged.length) lines.push(`  (already as asked: ${unchanged.join(', ')})`);
       if (diff.some(([k]) => k === 'email')) lines.push('Changing the email changes where the candidate\'s emails go.');
-      return { lines, problems: diff.length ? [] : ['nothing would change.'], data: { mode: 'update', candidate_ref: r, changes: diff.map(([k, v]) => ({ field: k, from: cur[k] ?? null, to: v })) } };
+      const changes = [...diff.map(([k, v]) => ({ field: k, from: cur[k] ?? null, to: v })), ...custom.map((f) => ({ field: `custom_fields.${f.key}`, from: f.from, to: f.to }))];
+      return { lines, problems: changes.length ? [] : ['nothing would change.'], data: { mode: 'update', candidate_ref: r, changes } };
     }
     const problems: string[] = [];
     for (const f of ['first_name', 'last_name', 'email'] as const) if (!args[f]) problems.push(`${f} is needed to create a candidate.`);
     const lines = [`Create candidate ${args.first_name ?? ''} ${args.last_name ?? ''} <${args.email ?? '?'}>${args.roles?.length ? `, roles ${args.roles.join(', ')}` : ''}.`];
+    for (const [k, v] of Object.entries(args.custom_fields ?? {})) lines.push(`  - custom_fields.${k}: ${JSON.stringify(v)}`);
     let matches: Json[] = [];
     if (args.email) {
       const byEmail = await run.get('hub.candidates.list', { query: { search: args.email, per_page: 10 } });
@@ -94,12 +109,16 @@ export const saveCandidateTool = writeTask({
       const r = ref(args.candidate_ref);
       const show = await run.get('hub.candidates.show', { path_params: { candidate_ref: r } });
       const cur = show.data ?? {};
-      const body = Object.fromEntries(Object.entries(wanted).filter(([k, v]) => !same(cur[k], v)));
+      const custom = customChanges(args.custom_fields, cur.custom_fields);
+      const body = {
+        ...Object.fromEntries(Object.entries(wanted).filter(([k, v]) => !same(cur[k], v))),
+        ...(custom.length ? { custom_fields: Object.fromEntries(custom.map((f) => [f.key, f.to])) } : {}),
+      };
       const u = await send(c as WriteCtx<unknown>, 'hub.candidates.update', { path_params: { candidate_ref: r }, body }, 'update');
       if (!u.ok) return failed(c, 'The candidate was not updated', u);
       return done(c, [`Updated ${u.data?.name ?? r}: ${Object.keys(body).join(', ')}.`], { candidate: { candidate_ref: r, name: u.data?.name } });
     }
-    const cr = await send(c as WriteCtx<unknown>, 'hub.candidates.create', { body: wanted }, 'create');
+    const cr = await send(c as WriteCtx<unknown>, 'hub.candidates.create', { body: { ...wanted, ...(args.custom_fields ? { custom_fields: args.custom_fields } : {}) } }, 'create');
     if (!cr.ok) return failed(c, 'The candidate was not created', cr);
     return done(c, [`Created ${cr.data?.name ?? 'candidate'}: candidate_ref ${cr.data?.candidate_ref}.`], { candidate: { candidate_ref: cr.data?.candidate_ref, name: cr.data?.name, is_active: cr.data?.is_active } });
   },

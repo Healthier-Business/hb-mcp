@@ -12,7 +12,7 @@ Integer candidate ids that the portals use internally do not appear anywhere in 
 
 ## The Hub candidate endpoints
 
-The Hub core API is at `/api/v2/hub/`. It has four endpoints for candidates:
+The Hub core API is at `/api/v2/hub/`. Its candidate endpoints are:
 
 | Method and path | Scope | Purpose |
 | --- | --- | --- |
@@ -20,6 +20,7 @@ The Hub core API is at `/api/v2/hub/`. It has four endpoints for candidates:
 | `GET /hub/candidates/{candidate_ref}` | `hub:candidates:read` | Read one candidate, with compliance counts and the services they have |
 | `POST /hub/candidates` | `hub:candidates:write` | Add a candidate |
 | `PATCH /hub/candidates/{candidate_ref}` | `hub:candidates:write` | Change a candidate, or make them active or inactive |
+| `GET /hub/custom-fields` | `hub:candidates:read` | List your own candidate fields (see [custom fields](#custom-fields)) |
 
 A `:write` scope also grants the matching `:read`, so a key with `hub:candidates:write` can list and read candidates too.
 
@@ -38,6 +39,7 @@ A `:write` scope also grants the matching `:read`, so a key with `hub:candidates
 | `candidate_reference` | Optional. Your own reference for the person (a staff number, say), up to 100 characters. Not the same as `candidate_ref` |
 | `compliance_officer` | Optional, the name of your compliance officer for this candidate, up to 150 characters |
 | `is_active` | Optional, default `true`. Send `false` to add the candidate as inactive |
+| `custom_fields` | Optional object of your own candidate fields, keyed by field `key` (see [custom fields](#custom-fields)) |
 
 Two details are easy to miss. First, unless you send `"is_active": false`, the candidate is emailed an activation link for their account, exactly as if you had added them in the Hub (no email goes out either when your account is set to activate candidates by hand; you can send it later from the Emails menu on the candidate page, and a failure to send never undoes the candidate). If you are testing or loading historic people and do not want email to go out, add them as inactive and make them active later. Second, a new candidate has no services set up: every service starts as `not_required` until you assign something to them through a portal API.
 
@@ -101,7 +103,7 @@ This is how you de-duplicate. When you meet it, look the person up with `GET /hu
 
 ### Updating a candidate
 
-`PATCH /hub/candidates/{candidate_ref}` changes only the fields you send. It accepts `first_name`, `last_name`, `email`, `phone`, `roles`, `specialties`, `candidate_reference`, `compliance_officer` and `is_active`. An `email` that belongs to another candidate of yours is refused with `422` on `email`. Setting `is_active` to `false` makes the candidate inactive and `true` makes them active again, as the buttons in the Hub do. There is no delete or archive endpoint: making a candidate inactive is the equivalent.
+`PATCH /hub/candidates/{candidate_ref}` changes only the fields you send. It accepts `first_name`, `last_name`, `email`, `phone`, `roles`, `specialties`, `candidate_reference`, `compliance_officer`, `custom_fields` and `is_active`. An `email` that belongs to another candidate of yours is refused with `422` on `email`. Setting `is_active` to `false` makes the candidate inactive and `true` makes them active again, as the buttons in the Hub do. There is no delete or archive endpoint: making a candidate inactive is the equivalent.
 
 ```bash
 curl --silent "https://hub.hbcompliance.co.uk/api/v2/hub/candidates/78572976-3a12-417c-9a26-f88938703800" \
@@ -113,6 +115,50 @@ curl --silent "https://hub.hbcompliance.co.uk/api/v2/hub/candidates/78572976-3a1
 ```
 
 The answer is `200` with the updated candidate in the same shape as the create answer.
+
+### Custom fields
+
+Your organisation can define its own candidate fields in the Hub (Settings, Custom fields), for example a cost code or a branch. `GET /hub/custom-fields` lists the active ones in the order the Hub shows them:
+
+```json
+{
+  "key": "training_paid_by",
+  "label": "Training paid by",
+  "type": "radio",
+  "required": false,
+  "help": null,
+  "options": [
+    { "value": "agency", "label": "Agency" },
+    { "value": "candidate", "label": "Candidate" }
+  ],
+  "section": null,
+  "portals": ["hub", "online-training"]
+}
+```
+
+Every candidate answer holds `custom_fields`, an object keyed by field `key`. Every active field is there: `null` when the candidate has no value (`[]` for a multi select), and `{}` when you have no custom fields.
+
+| `type` | JSON value |
+| --- | --- |
+| `text`, `textarea`, `email`, `phone`, `url` | string |
+| `number` | whole number |
+| `decimal` | number |
+| `yes_no` | `true` or `false` |
+| `date` | string, `YYYY-MM-DD` |
+| `select`, `radio` | one of the `options` values |
+| `multi_select` | list of `options` values |
+
+Write them with `custom_fields` on `POST /hub/candidates` or `PATCH /hub/candidates/{candidate_ref}`:
+
+```json
+{ "custom_fields": { "cost_code": "AB12", "start_date": null } }
+```
+
+* Only the keys you send are checked and changed. `null` or `""` clears a value.
+* A field marked `required` is required on the Hub's own screens. A call that leaves it out is accepted; a call that sends it empty is refused.
+* A key that is unknown or switched off, or a value that does not fit the type, is `422 validation_failed` on `custom_fields.<key>`, and nothing in the call is created or changed.
+
+Fields are created and edited in the Hub only, and the candidate list cannot be filtered by them.
 
 ## Using the `candidate_ref` in the portal APIs
 

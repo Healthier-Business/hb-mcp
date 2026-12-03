@@ -25,7 +25,7 @@ describe('generated catalogue vs the bundled spec', () => {
     const cat = OperationCatalogue.load();
     const specOps = Object.values<any>(spec.paths).flatMap((i) => Object.values<any>(i).map((o) => o.operationId));
     expect(cat.operations.map((o) => o.id).sort()).toEqual([...specOps].sort());
-    expect(cat.operations).toHaveLength(213);
+    expect(cat.operations).toHaveLength(214);
     expect(cat.events).toHaveLength(Object.keys(spec.webhooks).length);
     expect(cat.events).toHaveLength(74);
   });
@@ -48,7 +48,7 @@ describe('generated catalogue vs the bundled spec', () => {
     const ctx = createContext(config);
     const tools = buildTools(ctx);
     const opTools = tools.filter((t) => ctx.catalogue.get(t.name));
-    expect(opTools).toHaveLength(213 - INTERNAL_OPERATIONS.size);
+    expect(opTools).toHaveLength(214 - INTERNAL_OPERATIONS.size);
     expect(tools.map((t) => t.name)).toEqual(expect.arrayContaining(['hb_status', 'hb_list_events', 'hb_describe_event', 'hb_verify_webhook_signature']));
     for (const op of ctx.catalogue.operations) {
       if (!op.internal) expect(() => buildInputSchema(op)).not.toThrow();

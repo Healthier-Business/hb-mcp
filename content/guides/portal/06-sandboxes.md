@@ -36,6 +36,8 @@ The columns are **Name**, **Status**, **Requests** (calls answered so far), **Si
 
    You land on the sandbox page and a toast confirms *Sandbox created.* It starts with made-up candidates, bookings, requests and credits **in every portal** (Occupational Health, Online Training, Practical Training, Virtual BLS Training, Clinical Interviews, Clinical Appraisals, References, Registration Monitoring and DBS and Right To Work).
 
+   Every sandbox account also has six sample candidate custom fields (`GET /api/v2/hub/custom-fields`), one of them required, so you can try reading and writing `custom_fields` on `/api/v2/hub/candidates`. The definitions cannot be changed in a sandbox.
+
 If you already own 25 sandboxes the dialog says *You can have up to 25 sandboxes. Delete one you no longer use first.*
 
 ## The sandbox page

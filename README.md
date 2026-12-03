@@ -1,6 +1,6 @@
 # Hub MCP server
 
-`@healthier-business/hub-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server for the **Healthier Business Hub API v2**. It lets an AI assistant (Claude Code, Claude Desktop, Cursor, Codex, any MCP client) use every Hub endpoint: 213 operations across the Hub core and ten portals, plus the 74 webhook events as knowledge.
+`@healthier-business/hub-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server for the **Healthier Business Hub API v2**. It lets an AI assistant (Claude Code, Claude Desktop, Cursor, Codex, any MCP client) use every Hub endpoint: 214 operations across the Hub core and ten portals, plus the 74 webhook events as knowledge.
 
 It is built to be safe by default:
 
@@ -123,7 +123,7 @@ When it works in the sandbox, follow the `go-live-checklist` prompt (or `hb://gu
 
 ### Compact mode (default, `HB_TOOL_MODE=compact`): 8 tools plus the task tools
 
-MCP clients degrade or cap beyond about 40 tools, so the default is a handful of meta tools that reach all 213 operations, plus curated task tools for the common jobs (below): 22 tools read-only and 38 with writes enabled (`HB_TASK_TOOLS` changes that).
+MCP clients degrade or cap beyond about 40 tools, so the default is a handful of meta tools that reach all 214 operations, plus curated task tools for the common jobs (below): 22 tools read-only and 38 with writes enabled (`HB_TASK_TOOLS` changes that).
 
 | Tool | What it does |
 | --- | --- |
@@ -192,7 +192,7 @@ One tool per operation, generated from the bundled spec, named from the operatio
 
 | Toolset (`HB_TOOLSETS`) | Operations | Reads | Writes |
 | --- | --- | --- | --- |
-| `hub` | 4 | 2 | 2 |
+| `hub` | 5 | 3 | 2 |
 | `account` (webhooks, API access) | 11 | 5 | 6 |
 | `authentication` | 4 (1 exposed) | 1 | 3 |
 | `online-training` | 24 | 16 | 8 |
@@ -205,9 +205,9 @@ One tool per operation, generated from the bundled spec, named from the operatio
 | `dbs-rtw` | 32 | 19 | 13 |
 | `clinical-appraisals` | 8 | 7 | 1 |
 | `training-verification` | 11 | 9 | 2 |
-| **Total** | **213** | **136** | **77** |
+| **Total** | **214** | **137** | **77** |
 
-Tool counts in full mode: all toolsets with writes on is 210 operation tools + 5 helpers + 30 task tools = 245; read-only (default) is 136 read tools + 5 + 14 task tools = 155 (`auth.me` is the only authentication tool). With `HB_TASK_TOOLS=core` that is 226 and 150 (writes on, read-only), with `none` 215 and 141. Use `HB_TOOLSETS` to stay under your client's limit, for example `HB_TOOLSETS=hub,occupational-health`.
+Tool counts in full mode: all toolsets with writes on is 211 operation tools + 5 helpers + 30 task tools = 246; read-only (default) is 137 read tools + 5 + 14 task tools = 156 (`auth.me` is the only authentication tool). With `HB_TASK_TOOLS=core` that is 227 and 151 (writes on, read-only), with `none` 216 and 142. Use `HB_TOOLSETS` to stay under your client's limit, for example `HB_TOOLSETS=hub,occupational-health`.
 
 The three credential operations (`auth.token.create`, `auth.refresh.create`, `auth.revoke.create`) are never exposed: the server exchanges the key and refreshes tokens itself, so a key or token never passes through a tool call.
 

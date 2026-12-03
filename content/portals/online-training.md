@@ -216,4 +216,4 @@ Limits worth knowing: there is no `course.started` event because Hub records the
 | `callback_url` course callback | webhook `online-training.course.completed` | the same fact, queued in Hub's webhook system |
 | `callback_url` training-complete callback | webhook `online-training.training.completed` | |
 
-Removed from v2 on purpose: `POST /candidates` (candidate creation) and `PUT /candidates/{id}/custom-fields`. Custom fields are the client's Hub candidate fields (their values live in Hub), so they belong to the Hub core API, which does not expose them yet.
+Removed from v2 on purpose: `POST /candidates` (candidate creation) and `PUT /candidates/{id}/custom-fields`. Custom fields are the client's Hub candidate fields (their values live in Hub), so they belong to the Hub core API: `GET /api/v2/hub/custom-fields` lists them and `custom_fields` on the Hub candidate calls reads and writes them.

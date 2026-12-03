@@ -248,6 +248,12 @@ With the current API none of these print a deprecation warning, because nothing 
 
 ## Changelog
 
+### Candidate custom fields, December 2026 (additive)
+
+* `GET /hub/custom-fields` lists your own candidate fields (scope `hub:candidates:read`).
+* Hub candidates carry `custom_fields`, an object keyed by field `key`, on the list, the single candidate and the answers of create and update.
+* `POST` and `PATCH /hub/candidates` accept `custom_fields`. Only the keys sent are checked and saved, so calls that do not send it behave as before. See [custom fields](03-candidates-and-candidate-ref.md#custom-fields).
+
 ### API access approval, November 2026 (additive for approved clients)
 
 Occupational Health and DBS & Right To Work (the two areas that hold health and criminal record information) now need a one-off manual approval of your organisation before their API calls work and before their webhook events are sent. Hub staff choose which areas need approval, so the list can change. Read [API access approval](16-api-access-approval.md) first.

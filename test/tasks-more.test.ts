@@ -508,6 +508,18 @@ describe('hb_save_candidate', () => {
     const same = await h.call('hb_save_candidate', { candidate_ref: REF, first_name: 'Jane' });
     expect(same.data.problems).toEqual(['nothing would change.']);
   });
+
+  it('sends only the custom fields that change', async () => {
+    h = await startHarness(WRITE_ENV);
+    answer(h, 'hub.candidates.show', { data: { candidate_ref: REF, name: 'Jane Doe', custom_fields: { cost_code: 'AB12', brand: null, shifts: [] } } });
+    const args = { candidate_ref: REF, custom_fields: { cost_code: 'AB12', brand: 'north', shifts: null } };
+    const plan = await h.call('hb_save_candidate', args);
+    expect(plan.parts[0]).toContain('custom_fields.brand: null -> "north"');
+    expect(plan.data.changes).toEqual([{ field: 'custom_fields.brand', from: null, to: 'north' }]);
+    const done = await h.call('hb_save_candidate', { ...args, confirm: true });
+    expect(done.isError).toBe(false);
+    expect(writes(h).at(-1)!.json).toEqual({ custom_fields: { brand: 'north' } });
+  });
 });
 
 describe('hb_assign_training', () => {
