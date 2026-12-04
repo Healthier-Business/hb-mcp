@@ -22183,6 +22183,7 @@
                                                                 "type": "text",
                                                                 "required": true,
                                                                 "required_when": [],
+                                                                "required_when_logic": "all",
                                                                 "options": [],
                                                                 "max_length": 20,
                                                                 "rules": [],
@@ -22197,6 +22198,7 @@
                                                                 "type": "text",
                                                                 "required": true,
                                                                 "required_when": [],
+                                                                "required_when_logic": "all",
                                                                 "options": [],
                                                                 "max_length": null,
                                                                 "rules": [
@@ -22220,6 +22222,7 @@
                                                                 "type": "radio",
                                                                 "required": true,
                                                                 "required_when": [],
+                                                                "required_when_logic": "all",
                                                                 "options": [
                                                                     {
                                                                         "value": "yes",
@@ -22243,6 +22246,7 @@
                                                                 "type": "textarea",
                                                                 "required": true,
                                                                 "required_when": [],
+                                                                "required_when_logic": "all",
                                                                 "options": [],
                                                                 "max_length": null,
                                                                 "rules": [],
@@ -22273,6 +22277,7 @@
                                                                 "type": "checkbox",
                                                                 "required": true,
                                                                 "required_when": [],
+                                                                "required_when_logic": "all",
                                                                 "options": [],
                                                                 "max_length": null,
                                                                 "rules": [],
@@ -25792,6 +25797,7 @@
                                                                 "type": "text",
                                                                 "required": true,
                                                                 "required_when": [],
+                                                                "required_when_logic": "all",
                                                                 "options": [],
                                                                 "max_length": 20,
                                                                 "rules": [],
@@ -25806,6 +25812,7 @@
                                                                 "type": "text",
                                                                 "required": true,
                                                                 "required_when": [],
+                                                                "required_when_logic": "all",
                                                                 "options": [],
                                                                 "max_length": null,
                                                                 "rules": [
@@ -25829,6 +25836,7 @@
                                                                 "type": "radio",
                                                                 "required": true,
                                                                 "required_when": [],
+                                                                "required_when_logic": "all",
                                                                 "options": [
                                                                     {
                                                                         "value": "yes",
@@ -25852,6 +25860,7 @@
                                                                 "type": "textarea",
                                                                 "required": true,
                                                                 "required_when": [],
+                                                                "required_when_logic": "all",
                                                                 "options": [],
                                                                 "max_length": null,
                                                                 "rules": [],
@@ -25882,6 +25891,7 @@
                                                                 "type": "checkbox",
                                                                 "required": true,
                                                                 "required_when": [],
+                                                                "required_when_logic": "all",
                                                                 "options": [],
                                                                 "max_length": null,
                                                                 "rules": [],
@@ -47648,6 +47658,7 @@
                                             "type": "text",
                                             "required": true,
                                             "required_when": [],
+                                            "required_when_logic": "all",
                                             "options": [],
                                             "max_length": 20,
                                             "rules": [],
@@ -47662,6 +47673,7 @@
                                             "type": "text",
                                             "required": true,
                                             "required_when": [],
+                                            "required_when_logic": "all",
                                             "options": [],
                                             "max_length": null,
                                             "rules": [
@@ -47685,6 +47697,7 @@
                                             "type": "radio",
                                             "required": true,
                                             "required_when": [],
+                                            "required_when_logic": "all",
                                             "options": [
                                                 {
                                                     "value": "yes",
@@ -47708,6 +47721,7 @@
                                             "type": "textarea",
                                             "required": true,
                                             "required_when": [],
+                                            "required_when_logic": "all",
                                             "options": [],
                                             "max_length": null,
                                             "rules": [],
@@ -47738,6 +47752,7 @@
                                             "type": "checkbox",
                                             "required": true,
                                             "required_when": [],
+                                            "required_when_logic": "all",
                                             "options": [],
                                             "max_length": null,
                                             "rules": [],
