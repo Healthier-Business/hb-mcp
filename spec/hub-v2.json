@@ -5229,7 +5229,7 @@
             "get": {
                 "operationId": "practical-training.bookings.certificate",
                 "summary": "Download a certificate",
-                "description": "Returns the attendance certificate of a booking as a PDF file (`Content-Type: application/pdf`, shown inline, named `TDTA_{booking id}.pdf`). A certificate exists once any recorded training day of the booking is `passed` or `present`; the booking's `certificate_available` field tells you in advance. Before that, the call answers `409 conflict` with the message \"The certificate is not available yet.\". A booking of another client answers `404 not_found`. The PDF is generated on request and nothing is charged or sent. The webhook event `practical-training.booking.certificate_available` tells you when `certificate_available` turns true (a training day is recorded `passed` or `present`), and when access to the certificate was bought or granted.\n\nThe key needs the scope `practical-training:bookings:read`.",
+                "description": "Returns the attendance certificate of a booking as a PDF file (`Content-Type: application/pdf`, shown inline, named `TDTA_{booking id}.pdf`). A certificate exists once any recorded training day of the booking is `passed` (`present` is not enough); the booking's `certificate_available` field tells you in advance. Before that, the call answers `409 conflict` with the message \"The certificate is not available yet.\". A booking of another client answers `404 not_found`. The PDF is generated on request and nothing is charged or sent. The webhook event `practical-training.booking.certificate_available` tells you when `certificate_available` turns true (a training day is recorded `passed`), and when access to the certificate was bought or granted.\n\nThe key needs the scope `practical-training:bookings:read`.",
                 "tags": [
                     "Practical Training"
                 ],
@@ -51621,14 +51621,14 @@
                             "string",
                             "null"
                         ],
-                        "description": "The attendance result recorded for the booking's first training day: `passed`, `present` or `absent`. Null when none is recorded yet. Use `certificate_available` to see whether any day was attended.",
+                        "description": "The attendance result recorded for the booking's first training day: `passed`, `present` or `absent`. Null when none is recorded yet. Use `certificate_available` to see whether the certificate can be downloaded.",
                         "examples": [
                             "passed"
                         ]
                     },
                     "certificate_available": {
                         "type": "boolean",
-                        "description": "True when any recorded training day is `passed` or `present`: the certificate can then be downloaded with `GET /bookings/{booking}/certificate`. The webhook event `practical-training.booking.certificate_available` is sent when this becomes true.",
+                        "description": "True when any recorded training day is `passed` (`present` is not enough: the candidate has only checked in): the certificate can then be downloaded with `GET /bookings/{booking}/certificate`. The webhook event `practical-training.booking.certificate_available` is sent when this becomes true.",
                         "examples": [
                             true
                         ]
@@ -51860,14 +51860,14 @@
                             "string",
                             "null"
                         ],
-                        "description": "The attendance result recorded for the booking's first training day: `passed`, `present` or `absent`. Null when none is recorded yet. Use `certificate_available` to see whether any day was attended.",
+                        "description": "The attendance result recorded for the booking's first training day: `passed`, `present` or `absent`. Null when none is recorded yet. Use `certificate_available` to see whether the certificate can be downloaded.",
                         "examples": [
                             "passed"
                         ]
                     },
                     "certificate_available": {
                         "type": "boolean",
-                        "description": "True when any recorded training day is `passed` or `present`: the certificate can then be downloaded with `GET /bookings/{booking}/certificate`. The webhook event `practical-training.booking.certificate_available` is sent when this becomes true.",
+                        "description": "True when any recorded training day is `passed` (`present` is not enough: the candidate has only checked in): the certificate can then be downloaded with `GET /bookings/{booking}/certificate`. The webhook event `practical-training.booking.certificate_available` is sent when this becomes true.",
                         "examples": [
                             true
                         ]
@@ -62137,7 +62137,7 @@
             },
             "WebhookPracticalTrainingBookingCertificateAvailableData": {
                 "type": "object",
-                "description": "A certificate became available for a booking: `certificate_available` on the booking turned true. It is sent when a training day is recorded `passed` or `present` (on any day, not only the last; the `attendance` and `attendance_day` fields are present), when the last day is recorded `passed` (also sent then if an earlier day already made the certificate available), and when access to the certificate was paid for by the candidate or enabled by Healthier Business (the `certificate_purchase_id` field is present). Download the certificate with `GET /bookings/{booking}/certificate`. The `data` carries ids, names of the course and location, the status, and the `candidate_ref` instead of the candidate's name and email address. Events are sent for every booking of the account, whichever way it was made (this API, the Bookings page, a booking link or an invitation).",
+                "description": "A certificate became available for a booking: `certificate_available` on the booking turned true. It is sent when a training day is recorded `passed` (on any day, not only the last; the `attendance` and `attendance_day` fields are present), when the last day is recorded `passed` (also sent then if an earlier day already made the certificate available), and when access to the certificate was paid for by the candidate or enabled by Healthier Business (the `certificate_purchase_id` field is present). Download the certificate with `GET /bookings/{booking}/certificate`. The `data` carries ids, names of the course and location, the status, and the `candidate_ref` instead of the candidate's name and email address. Events are sent for every booking of the account, whichever way it was made (this API, the Bookings page, a booking link or an invitation).",
                 "properties": {
                     "booking_id": {
                         "type": "integer",
