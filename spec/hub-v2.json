@@ -42836,7 +42836,7 @@
                             "null"
                         ],
                         "format": "uuid",
-                        "description": "The candidate the appraisal is for: their `candidate_ref` in the Hub core API (`/api/v2/hub/candidates`). A booking\nmade through this API always belongs to the candidate named in the request. A booking that was made without that\nlink (an older booking, for example) is matched to your Hub candidate with the same email address; when there is\nnone, `candidate_ref` is null.",
+                        "description": "The candidate the appraisal is for: their `candidate_ref` in the Hub core API (`/api/v2/hub/candidates`). A booking\nmade through this API always belongs to the candidate named in the request. A booking that was made without that\nlink (an older booking, for example) is matched to your Hub candidate with the same email address. Someone booked who is\nnot yet one of your candidates is added to your candidates (no courses, charges or emails), so `candidate_ref`\nis null only when the booking has no usable name and email address.",
                         "examples": [
                             "9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f"
                         ]
@@ -43488,7 +43488,7 @@
                             "null"
                         ],
                         "format": "uuid",
-                        "description": "The candidate the interview is for: their `candidate_ref` in the Hub core API (`/api/v2/hub/candidates`). A booking made\nthrough this API always belongs to the candidate named in the request. A booking that was made without that link\n(an older booking, for example) is matched to your Hub candidate with the same email address; when there is none,\n`candidate_ref` is null.",
+                        "description": "The candidate the interview is for: their `candidate_ref` in the Hub core API (`/api/v2/hub/candidates`). A booking made\nthrough this API always belongs to the candidate named in the request. A booking that was made without that link\n(an older booking, for example) is matched to your Hub candidate with the same email address. Someone booked who is\nnot yet one of your candidates is added to your candidates (no courses, charges or emails), so `candidate_ref`\nis null only when the booking has no usable name and email address.",
                         "examples": [
                             "9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f"
                         ]
@@ -51443,7 +51443,7 @@
                             "null"
                         ],
                         "format": "uuid",
-                        "description": "The Hub `candidate_ref` of the person booked: the Hub candidate of this account that has the booking's HB Portal candidate id, otherwise the same email address. Null when the account has no such Hub candidate (for example a booking made through a public page for someone who is not in your Hub candidates). The candidate's email, phone and job role are not returned; read them from the Hub candidate.",
+                        "description": "The Hub `candidate_ref` of the person booked: the Hub candidate of this account that has the booking's HB Portal candidate id, otherwise the same email address. Someone booked who is not yet one of your candidates (for example through a booking invitation) is added to your candidates when the place is booked, without courses, charges or emails, so the ref is normally set; it is null when the booking has no usable name and email address. The candidate's email, phone and job role are not returned; read them from the Hub candidate.",
                         "examples": [
                             "9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f"
                         ]
@@ -51682,7 +51682,7 @@
                             "null"
                         ],
                         "format": "uuid",
-                        "description": "The Hub `candidate_ref` of the person booked: the Hub candidate of this account that has the booking's HB Portal candidate id, otherwise the same email address. Null when the account has no such Hub candidate (for example a booking made through a public page for someone who is not in your Hub candidates). The candidate's email, phone and job role are not returned; read them from the Hub candidate.",
+                        "description": "The Hub `candidate_ref` of the person booked: the Hub candidate of this account that has the booking's HB Portal candidate id, otherwise the same email address. Someone booked who is not yet one of your candidates (for example through a booking invitation) is added to your candidates when the place is booked, without courses, charges or emails, so the ref is normally set; it is null when the booking has no usable name and email address. The candidate's email, phone and job role are not returned; read them from the Hub candidate.",
                         "examples": [
                             "9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f"
                         ]
@@ -57393,7 +57393,7 @@
                             "null"
                         ],
                         "format": "uuid",
-                        "description": "The `candidate_ref` (Hub uuid) of the candidate the booking belongs to, the same value the Hub core API uses.\nA booking stores the attendee's name and email address, not a Hub candidate, so the ref is that of your\naccount's Hub candidate with the booking's HB Portal candidate id or, failing that, the same email address.\nIt is null when your account has no such Hub candidate.",
+                        "description": "The `candidate_ref` (Hub uuid) of the candidate the booking belongs to, the same value the Hub core API uses.\nA booking stores the attendee's name and email address, not a Hub candidate, so the ref is that of your\naccount's Hub candidate with the booking's HB Portal candidate id or, failing that, the same email address.\nSomeone booked who is not yet one of your candidates is added to your candidates when the place is booked (no\ncourses, charges or emails), so it is null only when the booking has no usable name and email address.",
                         "examples": [
                             "9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f"
                         ]
@@ -57613,7 +57613,7 @@
                             "null"
                         ],
                         "format": "uuid",
-                        "description": "The `candidate_ref` (Hub uuid) of the candidate the booking belongs to, the same value the Hub core API uses.\nA booking stores the attendee's name and email address, not a Hub candidate, so the ref is that of your\naccount's Hub candidate with the booking's HB Portal candidate id or, failing that, the same email address.\nIt is null when your account has no such Hub candidate.",
+                        "description": "The `candidate_ref` (Hub uuid) of the candidate the booking belongs to, the same value the Hub core API uses.\nA booking stores the attendee's name and email address, not a Hub candidate, so the ref is that of your\naccount's Hub candidate with the booking's HB Portal candidate id or, failing that, the same email address.\nSomeone booked who is not yet one of your candidates is added to your candidates when the place is booked (no\ncourses, charges or emails), so it is null only when the booking has no usable name and email address.",
                         "examples": [
                             "9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f"
                         ]
