@@ -633,6 +633,7 @@ const reportArgs = z.object({
   booking_id: z.number().int().optional(),
   candidate_ref: z.string().optional(),
   certificate_type: z.string().max(20).optional(),
+  certificate_layout: z.enum(['combined', 'single']).optional(),
   course_id: z.number().int().optional(),
   check_download: z.boolean().optional(),
 });
@@ -663,6 +664,7 @@ export function getReportTool(ctx: AppContext): TaskTool {
           candidate_ref: { type: 'string', description: 'For online_training_certificate.' },
           certificate_type: { type: 'string', description: 'Online training: current (default), assigned, all, excl-expired, incl-expired, range, course, care, cstf.' },
           course_id: { type: 'integer', description: 'Online training type=course.' },
+          certificate_layout: { type: 'string', enum: ['combined', 'single'], description: "Online training type=course: combined (default), or single for the course's own landscape certificate." },
           check_download: { type: 'boolean', description: 'Fetch the file once to report its content type and size (bytes are discarded).' },
         },
         required: ['kind'],
@@ -697,6 +699,7 @@ export function getReportTool(ctx: AppContext): TaskTool {
           const q: Json = {};
           if (a.data.certificate_type) q.type = a.data.certificate_type;
           if (a.data.course_id !== undefined) q.course_id = a.data.course_id;
+          if (a.data.certificate_layout) q.layout = a.data.certificate_layout;
           if (Object.keys(q).length) args.query = q;
           const res = await run.get('online-training.candidates.results', { path_params: { candidate_ref: ref }, query: { per_page: 100 } });
           if (res.ok) metadata = { completed_courses: rows(res).filter((x) => x.status === 'completed').length, certificates_available: rows(res).filter((x) => x.certificate_available).length };

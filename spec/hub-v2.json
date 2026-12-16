@@ -17966,7 +17966,7 @@
             "get": {
                 "operationId": "online-training.candidates.certificate",
                 "summary": "Download a certificate",
-                "description": "Streams a combined training certificate as a PDF (`application/pdf`, shown inline, never cached) for the candidate's completed courses, with a file name such as `training-certificate-000123-261028.pdf`. `type` chooses which completions go on it: `current` (the default: completed, not expired, and still assigned), `assigned` (completed and still assigned, expired ones included), `excl-expired` (completed and not expired, assigned or not), `all` and `incl-expired` (every completion on record), `range` (completed between `date_from` and `date_to`, both required, UK dates, the last day included), `course` (the latest completion of one course, `course_id` required), and `care` or `cstf` (every completion, with the care or CSTF headings when the account uses them, otherwise the standard certificate). There is one line per completion on record, so a course renewed several times appears once per completion except under `course`.\n\nWhen no completed course matches, the answer is `422` with the code `no_certificates`, not an empty PDF: change the `type` or the dates. A `date_to` before `date_from`, a missing `date_from`, `date_to` or `course_id` for its type, or an unknown `type` is `422 validation_failed` on that field. Another client's candidate, an unknown one and a malformed `candidate_ref` answer `404 not_found`. The certificate is the one Hub produces; the call only reads, nothing is stored or emailed, and the `online-training.certificate.issued` webhook is for certificates staff supply in Hub, not for this call. The key needs the scope `online-training:certificates:read`.",
+                "description": "Streams a combined training certificate as a PDF (`application/pdf`, shown inline, never cached) for the candidate's completed courses, with a file name such as `training-certificate-000123-261028.pdf`. `type` chooses which completions go on it: `current` (the default: completed, not expired, and still assigned), `assigned` (completed and still assigned, expired ones included), `excl-expired` (completed and not expired, assigned or not), `all` and `incl-expired` (every completion on record), `range` (completed between `date_from` and `date_to`, both required, UK dates, the last day included), `course` (the latest completion of one course, `course_id` required), and `care` or `cstf` (every completion, with the care or CSTF headings when the account uses them, otherwise the standard certificate). There is one line per completion on record, so a course renewed several times appears once per completion except under `course`.\n\n`layout` chooses how one course is drawn and only matters with `type=course`: `combined` (the default) lists the course on the training certificate, and `single` returns the course's own landscape \"Certificate of Completion\", the one the old `training-results/{candidate_ref}/certificate/course/{course_id}` call returned, with a file name such as `hbc-training-certificate-basic-life-support-261028.pdf`. `single` with any other `type` is `422 validation_failed` on `layout`.\n\nWhen no completed course matches, the answer is `422` with the code `no_certificates`, not an empty PDF: change the `type` or the dates. A `date_to` before `date_from`, a missing `date_from`, `date_to` or `course_id` for its type, or an unknown `type` is `422 validation_failed` on that field. Another client's candidate, an unknown one and a malformed `candidate_ref` answer `404 not_found`. The certificate is the one Hub produces; the call only reads, nothing is stored or emailed, and the `online-training.certificate.issued` webhook is for certificates staff supply in Hub, not for this call. The key needs the scope `online-training:certificates:read`.",
                 "tags": [
                     "Online Training"
                 ],
@@ -18054,6 +18054,24 @@
                             "minimum": 1
                         },
                         "example": 12,
+                        "required": false
+                    },
+                    {
+                        "name": "layout",
+                        "in": "query",
+                        "description": "With `type=course`: `combined` (default) or `single`, the course's own landscape certificate.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "combined",
+                                "single",
+                                null
+                            ]
+                        },
+                        "example": "single",
                         "required": false
                     }
                 ],
